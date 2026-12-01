@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { approveUser, listUsers, rejectUser } from "../api/admin.js";
 import { BlockedPill, FreeRunsMeter, PlanCell } from "../components/admin/BillingBadges.jsx";
-import { formatMoney } from "../components/admin/format.js";
+import { formatDateTime, formatMoney } from "../components/admin/format.js";
 import UserManageDrawer from "../components/admin/UserManageDrawer.jsx";
 import {
   BanIcon,
@@ -21,6 +21,7 @@ import {
 import AppLayout, { USERS_CHANGED_EVENT } from "../components/layout/AppLayout.jsx";
 import { Alert, AnimatedNumber, Avatar, EmptyState, SkeletonRows, StatusPill } from "../components/ui.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
+import { useT } from "../i18n/I18nContext.jsx";
 
 const STATUS_LABELS = { PENDING: "Pending", APPROVED: "Approved", REJECTED: "Rejected" };
 const PILL_STATUS = { PENDING: "WAITING", APPROVED: "APPROVED", REJECTED: "REJECTED" };
@@ -42,10 +43,11 @@ const SEGMENTS = [
   { value: "blocked", label: "Blocked" },
 ];
 const SEGMENT_LABELS = { premium: "premium", free: "free", expired: "expired-subscription", blocked: "blocked" };
+const ROLE_LABELS = { admin: "Admin", user: "User" };
 
 const COLUMNS = 10;
 
-const formatDate = (value) => (value ? new Date(value).toLocaleString() : "—");
+const formatDate = formatDateTime;
 
 function useDebounced(value, delay = 300) {
   const [debounced, setDebounced] = useState(value);
@@ -57,6 +59,7 @@ function useDebounced(value, delay = 300) {
 }
 
 export default function AdminUsersPage() {
+  const t = useT();
   const { user: me } = useAuth();
   const [filter, setFilter] = useState("PENDING");
   const [segment, setSegment] = useState("");
@@ -97,7 +100,7 @@ export default function AdminUsersPage() {
     setError(null);
     try {
       const updated = action === "approve" ? await approveUser(target.id) : await rejectUser(target.id);
-      setNotice({ tone: action === "approve" ? "success" : "warning", text: `${updated.email} ${action === "approve" ? "approved" : "rejected"}.` });
+      setNotice({ tone: action === "approve" ? "success" : "warning", text: t(action === "approve" ? "{email} approved." : "{email} rejected.", { email: updated.email }) });
       await load();
     } catch (err) {
       setError(err.message);
@@ -121,17 +124,17 @@ export default function AdminUsersPage() {
   const countFor = (value) => (value ? counts[value] ?? 0 : totalUsers);
   const blockedActive = segment === "blocked";
 
-  const titleParts = [filter ? STATUS_LABELS[filter] : "All", segment ? SEGMENT_LABELS[segment] : null].filter(Boolean);
-  const heading = filter || segment ? `${titleParts.join(", ")} users` : "All users";
+  const titleParts = [filter ? STATUS_LABELS[filter] : "All", segment ? SEGMENT_LABELS[segment] : null].filter(Boolean).map((part) => t(part));
+  const heading = filter || segment ? t("{parts} users", { parts: titleParts.join(", ") }) : t("All users");
   const filtered = Boolean(filter || segment || q);
 
   return (
     <AppLayout
-      title="Users & access"
-      subtitle="New accounts cannot use Backup & Restore until an admin approves them. Rejected users can sign in but cannot use it."
+      title={t("Users & access")}
+      subtitle={t("New accounts cannot use Backup & Restore until an admin approves them. Rejected users can sign in but cannot use it.")}
       actions={
         <button type="button" className="btn-ghost" onClick={() => void load()} disabled={loading}>
-          {loading ? <SpinnerIcon /> : <RefreshIcon />} Refresh
+          {loading ? <SpinnerIcon /> : <RefreshIcon />} {t("Refresh")}
         </button>
       }
     >
@@ -173,21 +176,21 @@ export default function AdminUsersPage() {
                 {heading}
                 {loading && <SpinnerIcon className="text-accent-soft" />}
               </h2>
-              <p className="text-[12px] text-muted">Approve or reject access, and manage plans, free operations, licenses and blocks</p>
+              <p className="text-[12px] text-muted">{t("Approve or reject access, and manage plans, free operations, licenses and blocks")}</p>
             </div>
           </div>
           <div className="segmented">
             {STAT_CARDS.map((card) => (
               <button key={card.label} type="button" aria-pressed={filter === card.value} onClick={() => setFilter(card.value)}>
-                {card.value ? STATUS_LABELS[card.value] : "All"}
-                {data && <span className="ml-1.5 opacity-70">{countFor(card.value)}</span>}
+                {t(card.value ? STATUS_LABELS[card.value] : "All")}
+                {data && <span className="ms-1.5 opacity-70">{countFor(card.value)}</span>}
               </button>
             ))}
           </div>
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-3">
-          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Plan filter">
+          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={t("Plan filter")}>
             {SEGMENTS.map((item) => {
               const active = segment === item.value;
               return (
@@ -203,29 +206,29 @@ export default function AdminUsersPage() {
                   }`}
                 >
                   {item.value === "blocked" && <BanIcon size={11} />}
-                  {item.label}
+                  {t(item.label)}
                   {item.value === "blocked" && data && <span className="opacity-70">{counts.BLOCKED ?? 0}</span>}
                 </button>
               );
             })}
           </div>
           <label className="relative block w-full sm:w-72">
-            <span className="sr-only">Search users</span>
-            <SearchIcon className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-faint" />
+            <span className="sr-only">{t("Search users")}</span>
+            <SearchIcon className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-faint" />
             <input
               type="search"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              placeholder="Search name or email"
+              placeholder={t("Search name or email")}
               maxLength={100}
-              className="field h-9 pl-9 pr-9"
+              className="field h-9 ps-9 pe-9"
             />
             {search && (
               <button
                 type="button"
                 onClick={() => setSearch("")}
-                aria-label="Clear search"
-                className="absolute right-1.5 top-1/2 inline-flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-md text-faint hover:bg-raised hover:text-ink"
+                aria-label={t("Clear search")}
+                className="absolute end-1.5 top-1/2 inline-flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-md text-faint hover:bg-raised hover:text-ink"
               >
                 <CloseIcon size={12} />
               </button>
@@ -248,16 +251,16 @@ export default function AdminUsersPage() {
           <table className="data-table w-full min-w-[1280px] text-[13px]">
             <thead>
               <tr>
-                <th>User</th>
-                <th>Role</th>
-                <th>Status</th>
-                <th>Plan</th>
-                <th>Free operations</th>
-                <th className="text-right">Paid total</th>
-                <th>Registered</th>
-                <th>Last sign-in</th>
-                <th>Reviewed</th>
-                <th className="text-right">Actions</th>
+                <th>{t("User")}</th>
+                <th>{t("Role")}</th>
+                <th>{t("Status")}</th>
+                <th>{t("Plan")}</th>
+                <th>{t("Free operations")}</th>
+                <th className="text-end">{t("Paid total")}</th>
+                <th>{t("Registered")}</th>
+                <th>{t("Last sign-in")}</th>
+                <th>{t("Reviewed")}</th>
+                <th className="text-end">{t("Actions")}</th>
               </tr>
             </thead>
             <tbody>
@@ -274,10 +277,12 @@ export default function AdminUsersPage() {
                         <span className="min-w-0">
                           <span className="flex flex-wrap items-center gap-1.5 font-medium text-ink">
                             {row.name}
-                            {isSelf && <span className="rounded-md bg-accent/15 px-1.5 py-0.5 text-[10px] font-semibold text-accent-soft">you</span>}
+                            {isSelf && <span className="rounded-md bg-accent/15 px-1.5 py-0.5 text-[10px] font-semibold text-accent-soft">{t("you")}</span>}
                             {row.blocked && <BlockedPill reason={row.blocked_reason} />}
                           </span>
-                          <span className="block text-[11.5px] text-faint">{row.email}</span>
+                          <span className="block text-[11.5px] text-faint">
+                            <span dir="ltr">{row.email}</span>
+                          </span>
                         </span>
                       </span>
                     </td>
@@ -288,11 +293,11 @@ export default function AdminUsersPage() {
                         }`}
                       >
                         {isAdminRow && <ShieldIcon size={11} />}
-                        {row.role}
+                        {ROLE_LABELS[row.role] ? t(ROLE_LABELS[row.role]) : row.role}
                       </span>
                     </td>
                     <td>
-                      <StatusPill status={PILL_STATUS[row.approval_status]} label={STATUS_LABELS[row.approval_status]} />
+                      <StatusPill status={PILL_STATUS[row.approval_status]} label={t(STATUS_LABELS[row.approval_status] ?? row.approval_status)} />
                     </td>
                     <td>
                       <PlanCell plan={row.plan} license={row.license} />
@@ -300,7 +305,7 @@ export default function AdminUsersPage() {
                     <td>
                       <FreeRunsMeter freeUses={row.free_uses} tier={row.plan?.tier} freePlanActive={row.free_plan_active} />
                     </td>
-                    <td className="whitespace-nowrap text-right tabular-nums text-muted">
+                    <td className="whitespace-nowrap text-end tabular-nums text-muted">
                       {row.total_paid ? <span className="font-medium text-ink">{formatMoney(row.total_paid, "INR")}</span> : "—"}
                     </td>
                     <td className="whitespace-nowrap text-muted">{formatDate(row.created_at)}</td>
@@ -316,11 +321,11 @@ export default function AdminUsersPage() {
                     </td>
                     <td className="text-muted">
                       {row.reviewed_at ? formatDate(row.reviewed_at) : "—"}
-                      {row.reviewed_by && <span className="block text-[11px] text-faint">by {row.reviewed_by.email}</span>}
+                      {row.reviewed_by && <span className="block text-[11px] text-faint">{t("by {email}", { email: row.reviewed_by.email })}</span>}
                     </td>
-                    <td className="text-right">
+                    <td className="text-end">
                       {isAdminRow ? (
-                        <span className="text-xs text-faint" title={isSelf ? "This is your account" : "Admin accounts cannot be changed here"}>
+                        <span className="text-xs text-faint" title={isSelf ? t("This is your account") : t("Admin accounts cannot be changed here")}>
                           —
                         </span>
                       ) : (
@@ -331,7 +336,7 @@ export default function AdminUsersPage() {
                             onClick={() => decide(row, "approve")}
                             disabled={rowBusy || row.approval_status === "APPROVED"}
                           >
-                            {rowBusy && busy.action === "approve" ? <SpinnerIcon /> : <CheckCircleIcon />} Approve
+                            {rowBusy && busy.action === "approve" ? <SpinnerIcon /> : <CheckCircleIcon />} {t("Approve")}
                           </button>
                           <button
                             type="button"
@@ -339,17 +344,17 @@ export default function AdminUsersPage() {
                             onClick={() => decide(row, "reject")}
                             disabled={rowBusy || row.approval_status === "REJECTED"}
                           >
-                            {rowBusy && busy.action === "reject" ? <SpinnerIcon /> : <XCircleIcon />} Reject
+                            {rowBusy && busy.action === "reject" ? <SpinnerIcon /> : <XCircleIcon />} {t("Reject")}
                           </button>
                           <button
                             type="button"
                             className="btn-ghost btn-sm"
                             onClick={() => setManaged(row)}
                             disabled={rowBusy || isSelf}
-                            title={isSelf ? "You cannot change your own account" : `Manage ${row.email}`}
-                            aria-label={`Manage ${row.email}`}
+                            title={isSelf ? t("You cannot change your own account") : t("Manage {email}", { email: row.email })}
+                            aria-label={t("Manage {email}", { email: row.email })}
                           >
-                            <SlidersIcon /> Manage
+                            <SlidersIcon /> {t("Manage")}
                           </button>
                         </span>
                       )}
@@ -360,12 +365,12 @@ export default function AdminUsersPage() {
               {data && data.users.length === 0 && (
                 <tr>
                   <td colSpan={COLUMNS} className="p-0">
-                    <EmptyState icon={<UsersIcon size={20} />} title={q ? `No users match “${q}”` : `No ${heading.toLowerCase()}`}>
+                    <EmptyState icon={<UsersIcon size={20} />} title={q ? t("No users match “{query}”", { query: q }) : t("No {heading}", { heading: heading.toLowerCase() })}>
                       {filter === "PENDING" && !segment && !q
-                        ? "Everyone has been reviewed. New sign-ups will appear here."
+                        ? t("Everyone has been reviewed. New sign-ups will appear here.")
                         : filtered
-                          ? "Try another filter or search above."
-                          : "Try another filter above."}
+                          ? t("Try another filter or search above.")
+                          : t("Try another filter above.")}
                     </EmptyState>
                   </td>
                 </tr>
@@ -383,24 +388,25 @@ export default function AdminUsersPage() {
 }
 
 function StatCard({ card, active, value, onClick }) {
+  const t = useT();
   return (
     <button
       type="button"
       onClick={onClick}
       aria-pressed={active}
-      className={`panel group relative overflow-hidden p-5 text-left transition-all duration-300 hover:-translate-y-0.5 hover:border-line-strong ${
+      className={`panel group relative overflow-hidden p-5 text-start transition-all duration-300 hover:-translate-y-0.5 hover:border-line-strong ${
         active ? `ring-2 ${card.ring}` : ""
       }`}
     >
-      <div className={`pointer-events-none absolute -right-8 -top-8 h-28 w-28 rounded-full bg-linear-to-br ${card.tone} opacity-[0.12] blur-2xl transition-opacity group-hover:opacity-25`} />
+      <div className={`pointer-events-none absolute -end-8 -top-8 h-28 w-28 rounded-full bg-linear-to-br ${card.tone} opacity-[0.12] blur-2xl transition-opacity group-hover:opacity-25`} />
       <div className="relative flex items-start justify-between">
         <div>
-          <p className="text-[12px] font-medium text-muted">{card.label}</p>
+          <p className="text-[12px] font-medium text-muted">{t(card.label)}</p>
           <p className="mt-1 text-3xl font-bold tracking-tight">{value !== null ? <AnimatedNumber value={value} /> : <span className="skeleton inline-block h-8 w-12" />}</p>
         </div>
         <span className={`inline-flex h-11 w-11 items-center justify-center rounded-xl bg-linear-to-br text-white shadow-lg ${card.tone}`}>{card.icon}</span>
       </div>
-      <p className={`relative mt-3 text-[11px] font-medium ${active ? "text-accent-soft" : "text-faint"}`}>{active ? "Showing in table" : "Click to filter"}</p>
+      <p className={`relative mt-3 text-[11px] font-medium ${active ? "text-accent-soft" : "text-faint"}`}>{active ? t("Showing in table") : t("Click to filter")}</p>
     </button>
   );
 }

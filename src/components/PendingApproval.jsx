@@ -1,11 +1,13 @@
 import { useState } from "react";
 
 import { useAuth } from "../context/AuthContext.jsx";
+import { useT } from "../i18n/I18nContext.jsx";
 import { CheckIcon, HourglassIcon, RefreshIcon, ShieldIcon, SpinnerIcon, UserIcon } from "./Icons.jsx";
 import AppLayout from "./layout/AppLayout.jsx";
 import { Alert } from "./ui.jsx";
 
 export default function PendingApproval() {
+  const t = useT();
   const { user, refreshUser } = useAuth();
   const [checking, setChecking] = useState(false);
   const [message, setMessage] = useState(null);
@@ -16,7 +18,7 @@ export default function PendingApproval() {
     setMessage(null);
     try {
       const fresh = await refreshUser();
-      if (fresh && fresh.approval_status !== "APPROVED") setMessage("Still waiting — an admin has not approved your account yet.");
+      if (fresh && fresh.approval_status !== "APPROVED") setMessage(t("Still waiting — an admin has not approved your account yet."));
     } catch (error) {
       setMessage(error.message);
     } finally {
@@ -25,9 +27,9 @@ export default function PendingApproval() {
   };
 
   const steps = [
-    { label: "Account created", done: true, icon: <UserIcon size={13} /> },
-    { label: rejected ? "Admin rejected access" : "Waiting for admin review", done: false, current: true, icon: <ShieldIcon size={13} /> },
-    { label: "Backup & Restore unlocked", done: false, icon: <CheckIcon size={13} /> },
+    { label: t("Account created"), done: true, icon: <UserIcon size={13} /> },
+    { label: rejected ? t("Admin rejected access") : t("Waiting for admin review"), done: false, current: true, icon: <ShieldIcon size={13} /> },
+    { label: t("Backup & Restore unlocked"), done: false, icon: <CheckIcon size={13} /> },
   ];
 
   return (
@@ -42,7 +44,7 @@ export default function PendingApproval() {
           {!rejected && <span className="absolute inset-0 animate-ping-slow rounded-full bg-violet-500/30" />}
           <span
             className={`relative inline-flex h-16 w-16 items-center justify-center rounded-2xl ring-1 ring-inset ${
-              rejected ? "bg-rose-500/15 text-rose-300 ring-rose-400/40" : "bg-linear-to-br from-violet-600 to-fuchsia-600 text-white ring-white/20"
+              rejected ? "bg-rose-500/15 text-rose-300 ring-rose-400/40" : "bg-linear-to-br from-violet-600 to-fuchsia-600 text-white ring-tint/20"
             }`}
           >
             {rejected ? <ShieldIcon size={28} /> : <HourglassIcon size={28} className="animate-[spin_3s_ease-in-out_infinite]" />}
@@ -50,15 +52,15 @@ export default function PendingApproval() {
         </div>
 
         <h2 className="relative text-xl font-bold tracking-tight">
-          {rejected ? "Your account was rejected" : "You are not verified by an admin yet"}
+          {rejected ? t("Your account was rejected") : t("You are not verified by an admin yet")}
         </h2>
         <p className="relative mx-auto mt-2 max-w-md text-[13.5px] leading-relaxed text-muted">
           {rejected
-            ? "An admin rejected your account, so you cannot use Backup & Restore. Contact an admin if you think this is a mistake."
-            : "Your account was created, but an admin has to approve it before you can use Backup & Restore. You will get access as soon as they do."}
+            ? t("An admin rejected your account, so you cannot use Backup & Restore. Contact an admin if you think this is a mistake.")
+            : t("Your account was created, but an admin has to approve it before you can use Backup & Restore. You will get access as soon as they do.")}
         </p>
 
-        <ol className="relative mx-auto mt-7 max-w-sm space-y-2 text-left">
+        <ol className="relative mx-auto mt-7 max-w-sm space-y-2 text-start">
           {steps.map((step) => (
             <li
               key={step.label}
@@ -87,10 +89,10 @@ export default function PendingApproval() {
         {!rejected && (
           <div className="relative mt-7 flex flex-col items-center gap-3">
             <button type="button" className="btn-accent" onClick={checkAgain} disabled={checking}>
-              {checking ? <SpinnerIcon /> : <RefreshIcon />} {checking ? "Checking…" : "Check again"}
+              {checking ? <SpinnerIcon /> : <RefreshIcon />} {checking ? t("Checking…") : t("Check again")}
             </button>
             {message && (
-              <Alert key={message} tone="info" className="w-full text-left">
+              <Alert key={message} tone="info" className="w-full text-start">
                 {message}
               </Alert>
             )}

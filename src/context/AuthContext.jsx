@@ -79,9 +79,17 @@ export function AuthProvider({ children }) {
   }, []);
 
   const login = useCallback(
-    async (email, password) => {
+    async (email, password, { requireAdmin = false } = {}) => {
       const { data } = await requestJson("/api/auth/login", { method: "POST", body: { email, password }, auth: false });
+      // Admin sign-in page: a member account is refused before any session is kept on this device.
+      // (This is only for the right page/redirects — every admin API is checked on the server anyway.)
+      if (requireAdmin && data.user?.role !== "admin") {
+        const error = new Error("This account does not have admin access. Use the user sign-in instead.");
+        error.code = "NOT_ADMIN";
+        throw error;
+      }
       startSession(data);
+      return data.user;
     },
     [startSession]
   );

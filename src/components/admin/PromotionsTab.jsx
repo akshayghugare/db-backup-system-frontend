@@ -4,8 +4,24 @@ import { createPromotion, listPromotions, updatePromotion } from "../../api/admi
 import { BanIcon, PlusIcon, RefreshIcon, SpinnerIcon, StarIcon, TagIcon } from "../Icons.jsx";
 import { Alert, EmptyState, Field, SkeletonRows, StatusPill, Toggle } from "../ui.jsx";
 import { AdminModal, ConfirmDialog } from "./AdminModal.jsx";
-import { discountLabel, durationLabel, formatDate } from "./format.js";
+import { formatDate, formatMoney } from "./format.js";
 import { Notices, TabPanel, useAdminData } from "./shared.jsx";
+import { translate, useT } from "../../i18n/I18nContext.jsx";
+
+/** Translated versions of discountLabel() / durationLabel() from format.js. */
+const discountText = (promo) =>
+  promo.percent_off !== null && promo.percent_off !== undefined
+    ? translate("{percent}% off", { percent: Number(promo.percent_off).toLocaleString("en-US", { maximumFractionDigits: 2 }) })
+    : translate("{amount} off", { amount: formatMoney(promo.amount_off, promo.currency) });
+
+const durationText = (promo) =>
+  promo.duration === "forever"
+    ? translate("Forever")
+    : promo.duration === "repeating"
+      ? promo.duration_in_months === 1
+        ? translate("1 month")
+        : translate("{count} months", { count: promo.duration_in_months })
+      : translate("First payment");
 
 const EMPTY = {
   code: "",
@@ -29,25 +45,25 @@ const todayInput = () => {
 };
 
 const validate = (form) => {
-  if (!/^[A-Z0-9_-]{3,40}$/.test(form.code)) return "The code must be 3 to 40 characters: A–Z, 0–9, - or _.";
+  if (!/^[A-Z0-9_-]{3,40}$/.test(form.code)) return translate("The code must be 3 to 40 characters: A–Z, 0–9, - or _.");
   if (form.kind === "percent") {
     const value = Number(form.percent_off);
-    if (!(value > 0 && value <= 100)) return "The percentage must be above 0 and at most 100.";
+    if (!(value > 0 && value <= 100)) return translate("The percentage must be above 0 and at most 100.");
   } else {
     const value = Number(form.amount_off);
-    if (!(value >= 1 && value <= 1_000_000)) return "The amount off must be at least ₹1.";
+    if (!(value >= 1 && value <= 1_000_000)) return translate("The amount off must be at least ₹1.");
   }
   if (form.duration === "repeating") {
     const months = Number(form.duration_in_months);
-    if (!Number.isInteger(months) || months < 1 || months > 36) return "Repeat for 1 to 36 months.";
+    if (!Number.isInteger(months) || months < 1 || months > 36) return translate("Repeat for 1 to 36 months.");
   }
   if (form.max_redemptions !== "") {
     const max = Number(form.max_redemptions);
-    if (!Number.isInteger(max) || max < 1) return "Max uses must be a whole number of at least 1 (or empty for unlimited).";
+    if (!Number.isInteger(max) || max < 1) return translate("Max uses must be a whole number of at least 1 (or empty for unlimited).");
   }
   if (form.expires_at) {
     const date = new Date(`${form.expires_at}T23:59:59`);
-    if (Number.isNaN(date.getTime()) || date.getTime() < Date.now() + 60_000) return "The expiry date must be in the future.";
+    if (Number.isNaN(date.getTime()) || date.getTime() < Date.now() + 60_000) return translate("The expiry date must be in the future.");
   }
   return null;
 };
@@ -65,6 +81,7 @@ const toPayload = (form) => ({
 });
 
 function PromotionForm({ onClose, onSaved }) {
+  const t = useT();
   const [form, setForm] = useState(EMPTY);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
@@ -90,8 +107,8 @@ function PromotionForm({ onClose, onSaved }) {
 
   return (
     <AdminModal
-      title="New promotion code"
-      subtitle="Creates a Stripe coupon + promotion code. Users enter the code at checkout."
+      title={t("New promotion code")}
+      subtitle={t("Creates a Stripe coupon + promotion code. Users enter the code at checkout.")}
       icon={<TagIcon size={18} />}
       onClose={onClose}
       busy={saving}
@@ -99,9 +116,10 @@ function PromotionForm({ onClose, onSaved }) {
     >
       <form id="promo-form" className="space-y-4" onSubmit={submit}>
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Code" hint="A–Z, 0–9, - or _ (3 to 40)">
+          <Field label={t("Code")} hint={t("A–Z, 0–9, - or _ (3 to 40)")}>
             <input
               className="field font-mono uppercase tracking-wider"
+              dir="ltr"
               value={form.code}
               maxLength={40}
               onChange={(event) => setForm((current) => ({ ...current, code: event.target.value.toUpperCase().replace(/[^A-Z0-9_-]/g, "") }))}
@@ -109,85 +127,85 @@ function PromotionForm({ onClose, onSaved }) {
               required
             />
           </Field>
-          <Field label="Description (optional)">
-            <input className="field" value={form.description} maxLength={200} onChange={set("description")} placeholder="Launch offer" />
+          <Field label={t("Description (optional)")}>
+            <input className="field" value={form.description} maxLength={200} onChange={set("description")} placeholder={t("Launch offer")} />
           </Field>
         </div>
 
         <div>
-          <p className="mb-1.5 text-[12.5px] font-medium text-muted">Discount</p>
+          <p className="mb-1.5 text-[12.5px] font-medium text-muted">{t("Discount")}</p>
           <div className="flex flex-wrap items-center gap-3">
-            <div className="segmented" role="group" aria-label="Discount type">
+            <div className="segmented" role="group" aria-label={t("Discount type")}>
               <button type="button" aria-pressed={form.kind === "percent"} onClick={() => setForm((c) => ({ ...c, kind: "percent" }))}>
-                Percent
+                {t("Percent")}
               </button>
               <button type="button" aria-pressed={form.kind === "amount"} onClick={() => setForm((c) => ({ ...c, kind: "amount" }))}>
-                Fixed amount
+                {t("Fixed amount")}
               </button>
             </div>
             {form.kind === "percent" ? (
               <label className="relative block w-32">
-                <span className="sr-only">Percent off</span>
-                <input className="field pr-8" type="number" min={1} max={100} step="0.01" value={form.percent_off} onChange={set("percent_off")} placeholder="20" />
-                <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-faint">%</span>
+                <span className="sr-only">{t("Percent off")}</span>
+                <input className="field pe-8" type="number" min={1} max={100} step="0.01" value={form.percent_off} onChange={set("percent_off")} placeholder="20" />
+                <span className="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-faint">%</span>
               </label>
             ) : (
               <label className="relative block w-36">
-                <span className="sr-only">Amount off in rupees</span>
-                <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-faint">₹</span>
-                <input className="field pl-7" type="number" min={1} step="0.01" value={form.amount_off} onChange={set("amount_off")} placeholder="50" />
+                <span className="sr-only">{t("Amount off in rupees")}</span>
+                <span className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-faint">₹</span>
+                <input className="field ps-7" type="number" min={1} step="0.01" value={form.amount_off} onChange={set("amount_off")} placeholder="50" />
               </label>
             )}
           </div>
         </div>
 
         <div>
-          <p className="mb-1.5 text-[12.5px] font-medium text-muted">Applies to</p>
+          <p className="mb-1.5 text-[12.5px] font-medium text-muted">{t("Applies to")}</p>
           <div className="flex flex-wrap items-center gap-3">
-            <div className="segmented" role="group" aria-label="Duration">
+            <div className="segmented" role="group" aria-label={t("Duration")}>
               {[
                 ["once", "First payment"],
                 ["repeating", "Several months"],
                 ["forever", "Forever"],
               ].map(([value, label]) => (
                 <button key={value} type="button" aria-pressed={form.duration === value} onClick={() => setForm((c) => ({ ...c, duration: value }))}>
-                  {label}
+                  {t(label)}
                 </button>
               ))}
             </div>
             {form.duration === "repeating" && (
               <label className="flex items-center gap-2 text-[12.5px] text-muted">
                 <input className="field w-20" type="number" min={1} max={36} step={1} value={form.duration_in_months} onChange={set("duration_in_months")} />
-                months
+                {t("months")}
               </label>
             )}
           </div>
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Max uses (optional)" hint="Empty = unlimited">
+          <Field label={t("Max uses (optional)")} hint={t("Empty = unlimited")}>
             <input className="field" type="number" min={1} step={1} value={form.max_redemptions} onChange={set("max_redemptions")} placeholder="100" />
           </Field>
-          <Field label="Expires (optional)" hint="Valid until the end of this day">
+          <Field label={t("Expires (optional)")} hint={t("Valid until the end of this day")}>
             <input className="field" type="date" min={todayInput()} value={form.expires_at} onChange={set("expires_at")} />
           </Field>
         </div>
 
         <div className="flex items-start justify-between gap-4 rounded-xl border border-line bg-raised/30 px-4 py-3">
           <div>
-            <p className="text-[12.5px] font-medium text-ink">Highlight on the billing page</p>
-            <p className="mt-0.5 text-[11.5px] text-faint">Free users see this code on their billing page. Only one code is highlighted at a time.</p>
+            <p className="text-[12.5px] font-medium text-ink">{t("Highlight on the billing page")}</p>
+            <p className="mt-0.5 text-[11.5px] text-faint">{t("Free users see this code on their billing page. Only one code is highlighted at a time.")}</p>
           </div>
-          <Toggle checked={form.is_highlighted} onChange={set("is_highlighted")} label="Highlight this code" />
+          <Toggle checked={form.is_highlighted} onChange={set("is_highlighted")} label={t("Highlight this code")} />
         </div>
         {error && <Alert tone="error">{error}</Alert>}
       </form>
       <div className="mt-5 flex flex-wrap justify-end gap-2 border-t border-line pt-4">
         <button type="button" className="btn-ghost" onClick={onClose} disabled={saving}>
-          Cancel
+          {t("Cancel")}
         </button>
         <button type="submit" form="promo-form" className="btn-accent" disabled={saving}>
-          {saving && <SpinnerIcon />} Create code
+          {saving && <SpinnerIcon />} {t("Create code")}
         </button>
       </div>
     </AdminModal>
@@ -195,6 +213,7 @@ function PromotionForm({ onClose, onSaved }) {
 }
 
 export default function PromotionsTab() {
+  const t = useT();
   const { data, loading, error, reload } = useAdminData(listPromotions);
   const [creating, setCreating] = useState(false);
   const [notice, setNotice] = useState(null);
@@ -224,15 +243,15 @@ export default function PromotionsTab() {
   return (
     <TabPanel
       icon={<TagIcon size={16} />}
-      title="Promotions"
-      subtitle="Discount codes for Stripe Checkout. The highlighted code is shown to users on their billing page."
+      title={t("Promotions")}
+      subtitle={t("Discount codes for Stripe Checkout. The highlighted code is shown to users on their billing page.")}
       right={
         <div className="flex gap-2">
           <button type="button" className="btn-ghost btn-sm" onClick={() => void reload()} disabled={loading}>
-            {loading ? <SpinnerIcon /> : <RefreshIcon />} Refresh
+            {loading ? <SpinnerIcon /> : <RefreshIcon />} {t("Refresh")}
           </button>
           <button type="button" className="btn-accent h-8 rounded-lg px-3 text-xs" onClick={() => setCreating(true)}>
-            <PlusIcon /> New code
+            <PlusIcon /> {t("New code")}
           </button>
         </div>
       }
@@ -242,13 +261,13 @@ export default function PromotionsTab() {
         <table className="data-table w-full min-w-[900px] text-[13px]">
           <thead>
             <tr>
-              <th>Code</th>
-              <th>Discount</th>
-              <th>Duration</th>
-              <th className="text-right">Uses</th>
-              <th>Expires</th>
-              <th>Status</th>
-              <th className="text-right">Actions</th>
+              <th>{t("Code")}</th>
+              <th>{t("Discount")}</th>
+              <th>{t("Duration")}</th>
+              <th className="text-end">{t("Uses")}</th>
+              <th>{t("Expires")}</th>
+              <th>{t("Status")}</th>
+              <th className="text-end">{t("Actions")}</th>
             </tr>
           </thead>
           <tbody>
@@ -261,27 +280,29 @@ export default function PromotionsTab() {
                 <tr key={promo.id} className={`animate-fade-in hover:bg-raised/40 ${usable ? "" : "opacity-60"}`} style={{ animationDelay: `${index * 35}ms` }}>
                   <td>
                     <span className="flex items-center gap-2">
-                      <code className="rounded-md bg-raised px-2 py-0.5 font-mono text-[12.5px] font-semibold tracking-wider text-ink ring-1 ring-inset ring-line-strong">{promo.code}</code>
+                      <code dir="ltr" className="rounded-md bg-raised px-2 py-0.5 font-mono text-[12.5px] font-semibold tracking-wider text-ink ring-1 ring-inset ring-line-strong">
+                        {promo.code}
+                      </code>
                       {promo.is_highlighted && (
-                        <span title="Highlighted on the billing page" className="text-amber-300">
+                        <span title={t("Highlighted on the billing page")} className="text-amber-300">
                           <StarIcon size={14} className="fill-amber-300" />
-                          <span className="sr-only">Highlighted</span>
+                          <span className="sr-only">{t("Highlighted")}</span>
                         </span>
                       )}
                     </span>
                     {promo.description && <span className="mt-0.5 block max-w-[240px] truncate text-[11.5px] text-faint">{promo.description}</span>}
                   </td>
-                  <td className="whitespace-nowrap font-semibold text-ink">{discountLabel(promo)}</td>
-                  <td className="whitespace-nowrap text-muted">{durationLabel(promo)}</td>
-                  <td className="whitespace-nowrap text-right tabular-nums text-muted">
+                  <td className="whitespace-nowrap font-semibold text-ink">{discountText(promo)}</td>
+                  <td className="whitespace-nowrap text-muted">{durationText(promo)}</td>
+                  <td className="whitespace-nowrap text-end tabular-nums text-muted" dir="ltr">
                     {promo.times_redeemed ?? "—"}
                     <span className="text-faint"> / {promo.max_redemptions ?? "∞"}</span>
                   </td>
-                  <td className="whitespace-nowrap text-muted">{promo.expires_at ? formatDate(promo.expires_at) : "Never"}</td>
+                  <td className="whitespace-nowrap text-muted">{promo.expires_at ? formatDate(promo.expires_at) : t("Never")}</td>
                   <td>
-                    <StatusPill status={status.pill} label={status.label} />
+                    <StatusPill status={status.pill} label={t(status.label)} />
                   </td>
-                  <td className="text-right">
+                  <td className="text-end">
                     {promo.is_active ? (
                       <span className="inline-flex gap-2">
                         <button
@@ -292,12 +313,14 @@ export default function PromotionsTab() {
                             change(
                               promo,
                               { is_highlighted: !promo.is_highlighted },
-                              promo.is_highlighted ? `${promo.code} is no longer highlighted.` : `${promo.code} is now shown to users on the billing page.`,
+                              promo.is_highlighted
+                                ? t("{code} is no longer highlighted.", { code: promo.code })
+                                : t("{code} is now shown to users on the billing page.", { code: promo.code }),
                               "highlight"
                             )
                           }
                         >
-                          {rowBusy && busy.key === "highlight" ? <SpinnerIcon /> : <StarIcon />} {promo.is_highlighted ? "Unhighlight" : "Highlight"}
+                          {rowBusy && busy.key === "highlight" ? <SpinnerIcon /> : <StarIcon />} {promo.is_highlighted ? t("Unhighlight") : t("Highlight")}
                         </button>
                         <button
                           type="button"
@@ -305,7 +328,7 @@ export default function PromotionsTab() {
                           disabled={rowBusy}
                           onClick={() => setDeactivating(promo)}
                         >
-                          <BanIcon /> Deactivate
+                          <BanIcon /> {t("Deactivate")}
                         </button>
                       </span>
                     ) : (
@@ -318,8 +341,8 @@ export default function PromotionsTab() {
             {data && promos.length === 0 && (
               <tr>
                 <td colSpan={7} className="p-0">
-                  <EmptyState icon={<TagIcon size={20} />} title="No promotion codes yet">
-                    Create a code like LAUNCH20 to give new subscribers a discount.
+                  <EmptyState icon={<TagIcon size={20} />} title={t("No promotion codes yet")}>
+                    {t("Create a code like {code} to give new subscribers a discount.", { code: "LAUNCH20" })}
                   </EmptyState>
                 </td>
               </tr>
@@ -334,22 +357,23 @@ export default function PromotionsTab() {
           onSaved={(saved) => {
             setCreating(false);
             setActionError(null);
-            setNotice({ tone: "success", text: `Promotion ${saved.code} created (${discountLabel(saved)}).` });
+            setNotice({ tone: "success", text: t("Promotion {code} created ({discount}).", { code: saved.code, discount: discountText(saved) }) });
             void reload();
           }}
         />
       )}
       {deactivating && (
         <ConfirmDialog
-          title={`Deactivate ${deactivating.code}?`}
-          confirmLabel="Deactivate permanently"
+          title={t("Deactivate {code}?", { code: deactivating.code })}
+          confirmLabel={t("Deactivate permanently")}
           icon={<BanIcon size={18} />}
           busy={busy?.id === deactivating.id}
           onCancel={() => setDeactivating(null)}
-          onConfirm={() => change(deactivating, { is_active: false }, `${deactivating.code} is deactivated.`, "deactivate")}
+          onConfirm={() => change(deactivating, { is_active: false }, t("{code} is deactivated.", { code: deactivating.code }), "deactivate")}
         >
-          This is permanent: the code stops working at checkout and cannot be switched back on (create a new code instead). Subscribers who already
-          used it keep their discount.
+          {t(
+            "This is permanent: the code stops working at checkout and cannot be switched back on (create a new code instead). Subscribers who already used it keep their discount."
+          )}
         </ConfirmDialog>
       )}
     </TabPanel>

@@ -1,10 +1,17 @@
-import { useRef } from "react";
+import { Fragment, useRef } from "react";
 
 import { formatBytes, formatDuration, formatNumber } from "../../utils/format.js";
 import { ActivityIcon, AlertIcon, ArrowRightIcon, CheckIcon, ClockIcon, DownloadIcon, LayersIcon, TableIcon, ZapIcon } from "../Icons.jsx";
 import { ProgressBar, ProgressRing, StatusPill } from "../ui.jsx";
+import { useT } from "../../i18n/I18nContext.jsx";
 
 export const DATA_STEP = "Copying table data";
+
+/** Renders a translated sentence whose {slot} placeholders are replaced by React nodes. */
+const withSlots = (text, slots) =>
+  String(text)
+    .split(/\{(\w+)\}/)
+    .map((part, index) => (index % 2 === 1 ? <Fragment key={index}>{slots[part] ?? `{${part}}`}</Fragment> : part));
 
 /**
  * Overall percentage. Copying table data is by far the longest step, so it is
@@ -67,6 +74,7 @@ export function TopProgress({ percent }) {
 }
 
 export default function JobProgress({ job, now, connectionIssue }) {
+  const t = useT();
   const { progress } = job;
   const startedAt = job.started_at ? Date.parse(job.started_at) : Date.parse(job.created_at);
   const currentIndex = job.steps.indexOf(progress.current_step);
@@ -77,15 +85,15 @@ export default function JobProgress({ job, now, connectionIssue }) {
   const stepNumber = currentIndex >= 0 ? currentIndex + 1 : 0;
 
   return (
-    <section className="panel relative animate-scale-in overflow-hidden ring-1 ring-violet-500/25" aria-live="polite" aria-label="Backup & restore progress">
-      <div className="pointer-events-none absolute -right-20 -top-28 h-64 w-64 rounded-full bg-fuchsia-600/15 blur-3xl" />
-      <div className="pointer-events-none absolute -left-24 -top-24 h-64 w-64 rounded-full bg-violet-600/20 blur-3xl" />
+    <section className="panel relative animate-scale-in overflow-hidden ring-1 ring-violet-500/25" aria-live="polite" aria-label={t("Backup & restore progress")}>
+      <div className="pointer-events-none absolute -end-20 -top-28 h-64 w-64 rounded-full bg-fuchsia-600/15 blur-3xl" />
+      <div className="pointer-events-none absolute -start-24 -top-24 h-64 w-64 rounded-full bg-violet-600/20 blur-3xl" />
 
       {/* Header: ring + what is being copied */}
       <div className="relative flex flex-col gap-5 border-b border-line p-5 sm:flex-row sm:items-center">
         <ProgressRing percent={percent} size={112} stroke={9}>
           <span className="text-[26px] font-bold leading-none tabular-nums">{percent}%</span>
-          <span className="mt-1 text-[10px] font-semibold uppercase tracking-wider text-faint">complete</span>
+          <span className="mt-1 text-[10px] font-semibold uppercase tracking-wider text-faint">{t("complete")}</span>
         </ProgressRing>
 
         <div className="min-w-0 flex-1 space-y-3">
@@ -95,9 +103,9 @@ export default function JobProgress({ job, now, connectionIssue }) {
                 <span className="absolute inset-0 animate-ping rounded-full bg-fuchsia-400" />
                 <span className="relative h-2 w-2 rounded-full bg-fuchsia-400" />
               </span>
-              Backup &amp; restore running
+              {t("Backup & restore running")}
             </p>
-            <StatusPill status={job.status} label={job.status_label} />
+            <StatusPill status={job.status} label={t(job.status_label)} />
           </div>
 
           <h3 className="flex flex-wrap items-center gap-2 text-lg font-bold">
@@ -117,15 +125,17 @@ export default function JobProgress({ job, now, connectionIssue }) {
           <div className="flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-muted">
             <span className="inline-flex items-center gap-1.5">
               <LayersIcon size={12} className="text-accent-soft" />
-              Step <strong className="text-ink">{stepNumber || "–"}</strong> of {job.steps.length}
+              {withSlots(t("Step {step} of {total}", { total: job.steps.length }), {
+                step: <strong className="text-ink">{stepNumber || "–"}</strong>,
+              })}
             </span>
             <span className="inline-flex items-center gap-1.5">
               <ClockIcon size={12} className="text-accent-soft" />
-              Elapsed <strong className="tabular-nums text-ink">{formatDuration(now - startedAt)}</strong>
+              {withSlots(t("Elapsed {time}"), { time: <strong className="tabular-nums text-ink">{formatDuration(now - startedAt)}</strong> })}
             </span>
             <span className="inline-flex items-center gap-1.5">
               <TableIcon size={12} className="text-accent-soft" />
-              {job.mode === "SELECTED" ? "Selected tables" : "Full copy"}
+              {job.mode === "SELECTED" ? t("Selected tables") : t("Full copy")}
             </span>
           </div>
         </div>
@@ -137,11 +147,11 @@ export default function JobProgress({ job, now, connectionIssue }) {
           <div className="mb-2.5 flex flex-wrap items-baseline justify-between gap-2">
             <p className="flex items-center gap-2 text-[13px] font-semibold text-ink">
               <ActivityIcon size={14} className="text-fuchsia-300" />
-              {progress.current_step || (job.status === "PENDING" ? "Queued — waiting to start" : "Starting")}
+              {(progress.current_step && t(progress.current_step)) || (job.status === "PENDING" ? t("Queued — waiting to start") : t("Starting"))}
             </p>
             {copyingData && progress.tables_total > 0 && (
               <span className="text-[12px] tabular-nums text-violet-200">
-                {formatNumber(progress.tables_done)} / {formatNumber(progress.tables_total)} tables
+                {t("{done} / {total} tables", { done: formatNumber(progress.tables_done), total: formatNumber(progress.tables_total) })}
               </span>
             )}
           </div>
@@ -154,17 +164,21 @@ export default function JobProgress({ job, now, connectionIssue }) {
 
         {(copyingData || progress.bytes_copied > 0) && (
           <div className="stagger grid gap-3 sm:grid-cols-3">
-            <StatTile icon={<TableIcon size={11} />} label="Tables copied" sub={`${Math.round(tableFraction)}% of tables`}>
+            <StatTile icon={<TableIcon size={11} />} label={t("Tables copied")} sub={t("{percent}% of tables", { percent: Math.round(tableFraction) })}>
               {formatNumber(progress.tables_done)}
               <span className="text-[13px] font-medium text-faint"> / {formatNumber(progress.tables_total)}</span>
             </StatTile>
-            <StatTile icon={<DownloadIcon size={11} />} label="Transferred" sub={rate > 0 ? <span className="inline-flex items-center gap-1"><ZapIcon size={10} className="text-fuchsia-300" />{formatBytes(rate)}/s</span> : "measuring speed…"}>
+            <StatTile icon={<DownloadIcon size={11} />} label={t("Transferred")} sub={rate > 0 ? <span className="inline-flex items-center gap-1"><ZapIcon size={10} className="text-fuchsia-300" />{formatBytes(rate)}/s</span> : t("measuring speed…")}>
               {formatBytes(progress.bytes_copied)}
             </StatTile>
             <StatTile
               icon={<ActivityIcon size={11} />}
-              label="Now copying"
-              sub={progress.current_table && progress.current_table_estimated_rows > 0 ? `~${formatNumber(progress.current_table_estimated_rows)} rows` : null}
+              label={t("Now copying")}
+              sub={
+                progress.current_table && progress.current_table_estimated_rows > 0
+                  ? t("~{count} rows", { count: formatNumber(progress.current_table_estimated_rows) })
+                  : null
+              }
             >
               <span className="text-[14px]" title={progress.current_table || ""}>
                 {progress.current_table || "—"}
@@ -175,7 +189,7 @@ export default function JobProgress({ job, now, connectionIssue }) {
 
         {progress.auto_included?.length > 0 && (
           <p className="rounded-xl border border-fuchsia-500/20 bg-fuchsia-500/[0.05] px-3.5 py-2.5 text-[12px] text-fuchsia-200">
-            Also copying {progress.auto_included.length} referenced tables so relationships stay valid:{" "}
+            {t("Also copying {count} referenced tables so relationships stay valid:", { count: progress.auto_included.length })}{" "}
             <span className="text-fuchsia-200/70">
               {progress.auto_included.slice(0, 8).join(", ")}
               {progress.auto_included.length > 8 && "…"}
@@ -185,13 +199,13 @@ export default function JobProgress({ job, now, connectionIssue }) {
 
         {connectionIssue && (
           <p className="flex animate-fade-in items-center gap-2 rounded-xl border border-amber-500/35 bg-amber-500/[0.07] px-3.5 py-2.5 text-[12px] text-amber-200">
-            <AlertIcon className="text-amber-400" /> Lost contact with the API — retrying. The job keeps running on the server.
+            <AlertIcon className="text-amber-400" /> {t("Lost contact with the API — retrying. The job keeps running on the server.")}
           </p>
         )}
 
         {/* Step timeline */}
         <div>
-          <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-faint">All steps</p>
+          <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-faint">{t("All steps")}</p>
           <ol className="gap-x-6 sm:columns-2">
             {job.steps.map((step, index) => {
               const done = currentIndex > index;
@@ -215,8 +229,8 @@ export default function JobProgress({ job, now, connectionIssue }) {
                     {current && <span className="absolute inset-0 animate-ping-slow rounded-full bg-violet-500/50" />}
                     {done ? <CheckIcon size={12} /> : <span className="relative">{index + 1}</span>}
                   </span>
-                  <span className={`flex-1 ${done ? "text-muted" : current ? "font-semibold text-ink" : "text-faint"}`}>{step}</span>
-                  {current && <span className="text-[10.5px] font-semibold uppercase tracking-wider text-fuchsia-300">now</span>}
+                  <span className={`flex-1 ${done ? "text-muted" : current ? "font-semibold text-ink" : "text-faint"}`}>{t(step)}</span>
+                  {current && <span className="text-[10.5px] font-semibold uppercase tracking-wider text-fuchsia-300">{t("now")}</span>}
                 </li>
               );
             })}
@@ -224,8 +238,8 @@ export default function JobProgress({ job, now, connectionIssue }) {
         </div>
 
         <p className="flex items-center gap-2 border-t border-line pt-4 text-[12px] text-faint">
-          <ArrowRightIcon size={12} />
-          The copy runs on the server as a background job. You can reload this page or close the tab — come back any time to see its status.
+          <ArrowRightIcon size={12} className="rtl:rotate-180" />
+          {t("The copy runs on the server as a background job. You can reload this page or close the tab — come back any time to see its status.")}
         </p>
       </div>
     </section>

@@ -7,6 +7,7 @@ import { ConfirmDialog } from "./AdminModal.jsx";
 import { SubscriptionStatusPill, isLiveSubscription } from "./BillingBadges.jsx";
 import { formatDate, formatMoney, intervalLabel } from "./format.js";
 import { Notices, Segmented, TabPanel, useAdminData } from "./shared.jsx";
+import { translate, useT } from "../../i18n/I18nContext.jsx";
 
 const FILTERS = [
   { value: "", label: "All" },
@@ -16,7 +17,17 @@ const FILTERS = [
   { value: "ended", label: "Ended" },
 ];
 
+/** Translated version of intervalLabel() from format.js ("month", "3 months", …). */
+const intervalText = (interval, count = 1) => {
+  const n = Number(count) || 1;
+  if (interval === "week") return n === 1 ? translate("week") : translate("{count} weeks", { count: n });
+  if (interval === "month") return n === 1 ? translate("month") : translate("{count} months", { count: n });
+  if (interval === "year") return n === 1 ? translate("year") : translate("{count} years", { count: n });
+  return intervalLabel(interval, count);
+};
+
 export default function SubscriptionsTab() {
+  const t = useT();
   const [filter, setFilter] = useState("");
   const { data, loading, error, reload } = useAdminData(() => listSubscriptions(filter), filter);
   const [notice, setNotice] = useState(null);
@@ -34,8 +45,10 @@ export default function SubscriptionsTab() {
       setNotice({
         tone: "success",
         text: atPeriodEnd
-          ? `${sub.user?.email ?? "The subscription"} will end on ${formatDate(sub.current_period_end)}.`
-          : `The subscription of ${sub.user?.email ?? "the user"} was cancelled immediately.`,
+          ? sub.user?.email
+            ? t("{email} will end on {date}.", { email: sub.user.email, date: formatDate(sub.current_period_end) })
+            : t("The subscription will end on {date}.", { date: formatDate(sub.current_period_end) })
+          : t("The subscription of {who} was cancelled immediately.", { who: sub.user?.email ?? t("the user") }),
       });
       setConfirm(null);
       await reload();
@@ -52,13 +65,13 @@ export default function SubscriptionsTab() {
   return (
     <TabPanel
       icon={<CreditCardIcon size={16} />}
-      title="Subscriptions"
-      subtitle="Every Stripe subscription, newest first"
+      title={t("Subscriptions")}
+      subtitle={t("Every Stripe subscription, newest first")}
       right={
         <div className="flex flex-wrap items-center gap-2">
-          <Segmented options={FILTERS} value={filter} onChange={setFilter} label="Subscription filter" />
+          <Segmented options={FILTERS.map((option) => ({ ...option, label: t(option.label) }))} value={filter} onChange={setFilter} label={t("Subscription filter")} />
           <button type="button" className="btn-ghost btn-sm" onClick={() => void reload()} disabled={loading}>
-            {loading ? <SpinnerIcon /> : <RefreshIcon />} Refresh
+            {loading ? <SpinnerIcon /> : <RefreshIcon />} {t("Refresh")}
           </button>
         </div>
       }
@@ -68,14 +81,14 @@ export default function SubscriptionsTab() {
         <table className="data-table w-full min-w-[1040px] text-[13px]">
           <thead>
             <tr>
-              <th>User</th>
-              <th>Plan</th>
-              <th>Status</th>
-              <th className="text-right">Amount</th>
-              <th>Period end</th>
-              <th>Cancel at end</th>
-              <th className="text-right">Total paid</th>
-              <th className="text-right">Actions</th>
+              <th>{t("User")}</th>
+              <th>{t("Plan")}</th>
+              <th>{t("Status")}</th>
+              <th className="text-end">{t("Amount")}</th>
+              <th>{t("Period end")}</th>
+              <th>{t("Cancel at end")}</th>
+              <th className="text-end">{t("Total paid")}</th>
+              <th className="text-end">{t("Actions")}</th>
             </tr>
           </thead>
           <tbody>
@@ -88,40 +101,46 @@ export default function SubscriptionsTab() {
                     <span className="flex items-center gap-3">
                       <Avatar name={sub.user?.name ?? ""} size="sm" />
                       <span className="min-w-0">
-                        <span className="block font-medium text-ink">{sub.user?.name ?? "Deleted user"}</span>
-                        <span className="block text-[11.5px] text-faint">{sub.user?.email ?? "—"}</span>
+                        <span className="block font-medium text-ink">{sub.user?.name ?? t("Deleted user")}</span>
+                        <span className="block text-[11.5px] text-faint" dir="ltr">
+                          {sub.user?.email ?? "—"}
+                        </span>
                       </span>
                     </span>
                   </td>
                   <td>
                     <span className="block font-medium text-ink">{sub.plan_name ?? "—"}</span>
-                    {sub.stripe_subscription_id && <code className="tech">{sub.stripe_subscription_id}</code>}
+                    {sub.stripe_subscription_id && (
+                      <code className="tech" dir="ltr">
+                        {sub.stripe_subscription_id}
+                      </code>
+                    )}
                   </td>
                   <td>
                     <SubscriptionStatusPill subscription={sub} />
                   </td>
-                  <td className="whitespace-nowrap text-right tabular-nums">
+                  <td className="whitespace-nowrap text-end tabular-nums">
                     <span className="font-semibold text-ink">{formatMoney(sub.amount, sub.currency)}</span>
-                    {sub.interval && <span className="block text-[11px] text-faint">/ {intervalLabel(sub.interval, sub.interval_count)}</span>}
+                    {sub.interval && <span className="block text-[11px] text-faint">/ {intervalText(sub.interval, sub.interval_count)}</span>}
                   </td>
                   <td className="whitespace-nowrap text-muted">
                     {formatDate(sub.ended_at ?? sub.current_period_end)}
-                    {sub.ended_at && <span className="block text-[11px] text-faint">ended</span>}
+                    {sub.ended_at && <span className="block text-[11px] text-faint">{t("ended")}</span>}
                   </td>
                   <td>
                     {sub.cancel_at_period_end ? (
-                      <span className="rounded-md bg-amber-500/12 px-2 py-0.5 text-[11.5px] font-semibold text-amber-300 ring-1 ring-inset ring-amber-400/30">Yes</span>
+                      <span className="rounded-md bg-amber-500/12 px-2 py-0.5 text-[11.5px] font-semibold text-amber-300 ring-1 ring-inset ring-amber-400/30">{t("Yes")}</span>
                     ) : (
-                      <span className="text-faint">No</span>
+                      <span className="text-faint">{t("No")}</span>
                     )}
                   </td>
-                  <td className="whitespace-nowrap text-right tabular-nums text-muted">{formatMoney(sub.total_paid ?? 0, sub.currency)}</td>
-                  <td className="text-right">
+                  <td className="whitespace-nowrap text-end tabular-nums text-muted">{formatMoney(sub.total_paid ?? 0, sub.currency)}</td>
+                  <td className="text-end">
                     {live ? (
                       <span className="inline-flex gap-2">
                         {!sub.cancel_at_period_end && (
                           <button type="button" className="btn-ghost btn-sm" onClick={() => setConfirm({ sub, atPeriodEnd: true })}>
-                            At period end
+                            {t("At period end")}
                           </button>
                         )}
                         <button
@@ -129,7 +148,7 @@ export default function SubscriptionsTab() {
                           className="btn-ghost btn-sm border-rose-500/30 text-rose-300 enabled:hover:border-rose-400/60 enabled:hover:bg-rose-500/15 enabled:hover:text-rose-200"
                           onClick={() => setConfirm({ sub, atPeriodEnd: false })}
                         >
-                          <XCircleIcon /> Cancel now
+                          <XCircleIcon /> {t("Cancel now")}
                         </button>
                       </span>
                     ) : (
@@ -142,8 +161,8 @@ export default function SubscriptionsTab() {
             {data && rows.length === 0 && !loading && (
               <tr>
                 <td colSpan={8} className="p-0">
-                  <EmptyState icon={<CreditCardIcon size={20} />} title="No subscriptions">
-                    {filter ? "Nothing matches this filter." : "Subscriptions appear here once users pay with Stripe."}
+                  <EmptyState icon={<CreditCardIcon size={20} />} title={t("No subscriptions")}>
+                    {filter ? t("Nothing matches this filter.") : t("Subscriptions appear here once users pay with Stripe.")}
                   </EmptyState>
                 </td>
               </tr>
@@ -154,8 +173,8 @@ export default function SubscriptionsTab() {
 
       {confirm && (
         <ConfirmDialog
-          title={confirm.atPeriodEnd ? "Cancel at the end of the period?" : "Cancel the subscription now?"}
-          confirmLabel={confirm.atPeriodEnd ? "Cancel at period end" : "Cancel immediately"}
+          title={confirm.atPeriodEnd ? t("Cancel at the end of the period?") : t("Cancel the subscription now?")}
+          confirmLabel={confirm.atPeriodEnd ? t("Cancel at period end") : t("Cancel immediately")}
           confirmTone={confirm.atPeriodEnd ? "accent" : "danger"}
           icon={<CreditCardIcon size={18} />}
           busy={busy}
@@ -163,8 +182,11 @@ export default function SubscriptionsTab() {
           onConfirm={doCancel}
         >
           {confirm.atPeriodEnd
-            ? `${confirm.sub.user?.email ?? "The user"} keeps premium until ${formatDate(confirm.sub.current_period_end)} and is not charged again.`
-            : `${confirm.sub.user?.email ?? "The user"} loses premium right away. Stripe does not refund the current period automatically.`}
+            ? t("{who} keeps premium until {date} and is not charged again.", {
+                who: confirm.sub.user?.email ?? t("The user"),
+                date: formatDate(confirm.sub.current_period_end),
+              })
+            : t("{who} loses premium right away. Stripe does not refund the current period automatically.", { who: confirm.sub.user?.email ?? t("The user") })}
         </ConfirmDialog>
       )}
     </TabPanel>

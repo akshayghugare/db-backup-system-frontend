@@ -1,28 +1,33 @@
 import { Navigate, Route, Routes } from "react-router-dom";
 
-import { AdminRoute, ProtectedRoute, PublicOnlyRoute } from "./components/RouteGuards.jsx";
+import { AdminRoute, HomeRoute, ProtectedRoute, PublicOnlyRoute } from "./components/RouteGuards.jsx";
 import ActivatePage from "./pages/ActivatePage.jsx";
 import AdminBillingPage from "./pages/AdminBillingPage.jsx";
 import AdminUsersPage from "./pages/AdminUsersPage.jsx";
 import BackupRestorePage from "./pages/BackupRestorePage.jsx";
 import BillingPage from "./pages/BillingPage.jsx";
 import CheckoutCompletePage from "./pages/CheckoutCompletePage.jsx";
+import LandingPage from "./pages/LandingPage.jsx";
 import LoginPage from "./pages/LoginPage.jsx";
 import RegisterPage from "./pages/RegisterPage.jsx";
 
 export default function App() {
   return (
     <Routes>
+      {/* Signed in → the workspace. Signed out → the landing page (the desktop app goes straight to sign-in). */}
+      <Route path="/" element={<HomeRoute app={<BackupRestorePage />} landing={<LandingPage />} />} />
+      <Route path="/welcome" element={<LandingPage />} />
       <Route element={<PublicOnlyRoute />}>
         <Route path="/login" element={<LoginPage />} />
+        <Route path="/admin/login" element={<LoginPage mode="admin" />} />
         <Route path="/register" element={<RegisterPage />} />
       </Route>
       <Route element={<ProtectedRoute />}>
-        <Route path="/" element={<BackupRestorePage />} />
         <Route path="/billing" element={<BillingPage />} />
         <Route path="/activate" element={<ActivatePage />} />
       </Route>
       <Route element={<AdminRoute />}>
+        <Route path="/admin" element={<Navigate to="/admin/users" replace />} />
         <Route path="/admin/users" element={<AdminUsersPage />} />
         <Route path="/admin/billing" element={<AdminBillingPage />} />
       </Route>

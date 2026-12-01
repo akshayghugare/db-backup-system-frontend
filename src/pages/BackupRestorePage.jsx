@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 
 import { fetchConfig, getActiveJob, getJob, listTables, startJob } from "../api/backup.js";
@@ -18,6 +18,7 @@ import UpgradeCard from "../components/billing/UpgradeCard.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
 import { useBilling } from "../context/BillingContext.jsx";
 import { EMPTY_FORM, formatNumber, isRestoreHostAllowed, toPayload, validateCredentials } from "../utils/format.js";
+import { translate, useT } from "../i18n/I18nContext.jsx";
 
 const POLL_INTERVAL_MS = 1500;
 const DEFAULT_NOT_LOCAL =
@@ -25,12 +26,26 @@ const DEFAULT_NOT_LOCAL =
 const isActive = (job) => job && (job.status === "PENDING" || job.status === "IN_PROGRESS");
 const BASE_TITLE = "Database Backup & Restore";
 
+/** Renders a translated sentence whose {slot} placeholders are replaced by React nodes. */
+const withSlots = (text, slots) =>
+  String(text)
+    .split(/\{(\w+)\}/)
+    .map((part, index) => (index % 2 === 1 ? <Fragment key={index}>{slots[part] ?? `{${part}}`}</Fragment> : part));
+
+/** Translates a frontend validation message such as "Backup FROM: enter the host". */
+const localizeProblem = (t, text) => {
+  if (!text) return text;
+  const match = /^(Backup FROM|Restore TO): ([\s\S]+)$/.exec(text);
+  return match ? `${t(match[1])}: ${t(match[2])}` : t(text);
+};
+
 export default function BackupRestorePage() {
+  const t = useT();
   const { isApproved, isAdmin } = useAuth();
   const { data: billing, loading, error } = useBilling();
   if (!isApproved) return <PendingApproval />;
   // Wait for the plan before showing the workspace, so a user who must activate never sees it flash.
-  if (!isAdmin && !billing && loading && !error) return <BrandLoader label="Checking your plan" />;
+  if (!isAdmin && !billing && loading && !error) return <BrandLoader label={t("Checking your plan")} />;
   // No plan chosen yet / key not activated on this device → the activation screen.
   if (!isAdmin && billing && billing.tier !== "admin" && ACTIVATION_REASONS.includes(billing.blocking_reason)) {
     return <Navigate to="/activate" replace />;
@@ -39,6 +54,7 @@ export default function BackupRestorePage() {
 }
 
 function FlowEndpoint({ tone, label, name, host, note }) {
+  const t = useT();
   const from = tone === "from";
   return (
     <div
@@ -56,7 +72,7 @@ function FlowEndpoint({ tone, label, name, host, note }) {
         </span>
         <div className="min-w-0">
           <p className={`text-[10.5px] font-semibold uppercase tracking-[0.14em] ${from ? "text-sky-300" : "text-fuchsia-300"}`}>{label}</p>
-          <p className={`truncate text-[15px] font-bold ${name ? "text-ink" : "text-faint"}`}>{name || "Not set yet"}</p>
+          <p className={`truncate text-[15px] font-bold ${name ? "text-ink" : "text-faint"}`}>{name || t("Not set yet")}</p>
           <p className="truncate font-mono text-[11px] text-faint">{host || note}</p>
         </div>
       </div>
@@ -65,12 +81,13 @@ function FlowEndpoint({ tone, label, name, host, note }) {
 }
 
 function FlowHero({ from, to, mode, selectedCount, running, percent, restoreTarget }) {
+  const t = useT();
   const host = (form) => (form.DB_HOST.trim() ? `${form.DB_HOST.trim()}:${form.DB_PORT}` : "");
   return (
     <section className="panel relative mb-6 animate-fade-up overflow-hidden p-4 sm:p-5">
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(600px_160px_at_50%_0%,rgb(139_92_246/0.12),transparent)]" />
       <div className="relative flex flex-col items-stretch gap-3 md:flex-row md:items-center">
-        <FlowEndpoint tone="from" label="Backup FROM · read only" name={from.DB_NAME.trim()} host={host(from)} note="Source database" />
+        <FlowEndpoint tone="from" label={t("Backup FROM · read only")} name={from.DB_NAME.trim()} host={host(from)} note={t("Source database")} />
 
         <div className="flex shrink-0 flex-col items-center justify-center gap-1.5 px-2 md:w-52">
           <svg viewBox="0 0 200 16" className="hidden h-4 w-full md:block" preserveAspectRatio="none" aria-hidden>
@@ -81,7 +98,7 @@ function FlowHero({ from, to, mode, selectedCount, running, percent, restoreTarg
                 <stop offset="100%" stopColor="#e879f9" />
               </linearGradient>
             </defs>
-            <path d="M0 8 H200" stroke="#ffffff12" strokeWidth="3" />
+            <path d="M0 8 H200" stroke="var(--color-line)" strokeWidth="3" />
             <path
               d="M0 8 H200"
               stroke="url(#hero-flow)"
@@ -99,22 +116,22 @@ function FlowHero({ from, to, mode, selectedCount, running, percent, restoreTarg
           >
             {running ? (
               <>
-                <SpinnerIcon size={11} /> Copying · {percent}%
+                <SpinnerIcon size={11} /> {t("Copying · {percent}%", { percent })}
               </>
             ) : mode === "SELECTED" ? (
-              `${formatNumber(selectedCount)} selected table${selectedCount === 1 ? "" : "s"}`
+              t(selectedCount === 1 ? "{count} selected table" : "{count} selected tables", { count: formatNumber(selectedCount) })
             ) : (
-              "Full copy"
+              t("Full copy")
             )}
           </span>
         </div>
 
         <FlowEndpoint
           tone="to"
-          label={restoreTarget === "remote" ? "Restore TO · deployed · gets replaced" : "Restore TO · local · gets replaced"}
+          label={restoreTarget === "remote" ? t("Restore TO · deployed · gets replaced") : t("Restore TO · local · gets replaced")}
           name={to.DB_NAME.trim()}
           host={host(to)}
-          note={restoreTarget === "remote" ? "Deployed destination" : "Local destination"}
+          note={restoreTarget === "remote" ? t("Deployed destination") : t("Local destination")}
         />
       </div>
     </section>
@@ -122,11 +139,12 @@ function FlowHero({ from, to, mode, selectedCount, running, percent, restoreTarg
 }
 
 function Checklist({ items }) {
+  const t = useT();
   const doneCount = items.filter((item) => item.ok).length;
   return (
     <div>
       <div className="mb-2 flex items-center justify-between text-[11px] font-semibold uppercase tracking-[0.14em] text-faint">
-        <span>Ready to run</span>
+        <span>{t("Ready to run")}</span>
         <span className="tabular-nums text-accent-soft">
           {doneCount}/{items.length}
         </span>
@@ -147,7 +165,7 @@ function Checklist({ items }) {
             >
               {item.ok && <CheckIcon size={11} />}
             </span>
-            {item.label}
+            {t(item.label)}
           </li>
         ))}
       </ul>
@@ -156,6 +174,7 @@ function Checklist({ items }) {
 }
 
 function BackupRestoreWorkspace() {
+  const t = useT();
   // Free plan / Premium (shown here; enforced by the server).
   const { data: plan, refresh: refreshPlan } = useBilling();
   const [upgradeReason, setUpgradeReason] = useState(null);
@@ -223,12 +242,13 @@ function BackupRestoreWorkspace() {
 
   // Show progress in the browser tab title while a copy runs.
   useEffect(() => {
-    if (running) document.title = `${percent}% · Copying… — ${BASE_TITLE}`;
-    else if (job?.status === "COMPLETED") document.title = `✓ Completed — ${BASE_TITLE}`;
-    else if (job?.status === "FAILED") document.title = `✕ Failed — ${BASE_TITLE}`;
-    else document.title = BASE_TITLE;
-  }, [running, percent, job?.status]);
-  useEffect(() => () => void (document.title = BASE_TITLE), []);
+    const base = t(BASE_TITLE);
+    if (running) document.title = `${t("{percent}% · Copying…", { percent })} — ${base}`;
+    else if (job?.status === "COMPLETED") document.title = `✓ ${t("Completed")} — ${base}`;
+    else if (job?.status === "FAILED") document.title = `✕ ${t("Failed")} — ${base}`;
+    else document.title = base;
+  }, [running, percent, job?.status, t]);
+  useEffect(() => () => void (document.title = translate(BASE_TITLE)), []);
 
   // Bring the live progress card into view when a run starts.
   useEffect(() => {
@@ -351,9 +371,11 @@ function BackupRestoreWorkspace() {
     ...(restoreTarget === "remote" ? [{ label: "Deployed restore confirmed", ok: remoteAck }] : []),
   ];
 
-  const selectionSummary = `Data for ${formatNumber(selected.size)} selected table${selected.size === 1 ? "" : "s"}${
-    required.size > 0 ? ` + ${formatNumber(required.size)} required by relationships` : ""
-  }. Every other table is created empty.`;
+  const selectionSummary = `${t(selected.size === 1 ? "Data for {count} selected table" : "Data for {count} selected tables", {
+    count: formatNumber(selected.size),
+  })}${required.size > 0 ? ` + ${t("{count} required by relationships", { count: formatNumber(required.size) })}` : ""}. ${t(
+    "Every other table is created empty.",
+  )}`;
 
   const start = async () => {
     setReviewing(false);
@@ -411,17 +433,17 @@ function BackupRestoreWorkspace() {
   }, [jobStatus, refreshPlan]);
 
   const showStatus = Boolean(job) && (running || job.status === "FAILED" || (job.status === "COMPLETED" && Boolean(job.result?.steps)));
-  const toLabel = destinationName || "Restore TO";
-  const warning = formError || (confirmName.trim() !== "" && !confirmed ? `The name does not match "${destinationName}"` : null);
+  const toLabel = destinationName || t("Restore TO");
+  const warning = formError || (confirmName.trim() !== "" && !confirmed ? t('The name does not match "{name}"', { name: destinationName }) : null);
 
   return (
     <AppLayout
-      title="Backup & Restore"
+      title={t("Backup & Restore")}
       subtitle={
         <>
-          Make a complete copy of one PostgreSQL database inside another — structure, tables, relationships, indexes, constraints,
-          sequences and every record. It only runs when you press the button. The details you type are used for this one run and are
-          not saved.
+          {t(
+            "Make a complete copy of one PostgreSQL database inside another — structure, tables, relationships, indexes, constraints, sequences and every record. It only runs when you press the button. The details you type are used for this one run and are not saved.",
+          )}
         </>
       }
       busy={starting}
@@ -430,12 +452,14 @@ function BackupRestoreWorkspace() {
 
       {restoreUnavailable && restoreTarget === "local" && (
         <Alert tone="warning" className="mb-6">
-          <p className="font-semibold text-amber-100">Restore TO your local database is not possible from this server</p>
-          <p className="mt-1 text-amber-200/90">{restoreUnavailable}</p>
+          <p className="font-semibold text-amber-100">{t("Restore TO your local database is not possible from this server")}</p>
+          <p className="mt-1 text-amber-200/90">{t(restoreUnavailable)}</p>
           <p className="mt-2 text-amber-200/90">
-            Use the <strong>desktop app</strong> for local restores — the same app with the same account and history, running on your computer.
+            {withSlots(t("Use the {app} for local restores — the same app with the same account and history, running on your computer."), {
+              app: <strong>{t("desktop app")}</strong>,
+            })}
           </p>
-          <DesktopDownloadButton variant="primary" label="Download desktop app" className="mt-3" />
+          <DesktopDownloadButton variant="primary" label={t("Download desktop app")} className="mt-3" />
         </Alert>
       )}
 
@@ -482,16 +506,17 @@ function BackupRestoreWorkspace() {
         </div>
 
         <aside className="space-y-6 xl:sticky xl:top-24">
-          <section className="panel animate-fade-up overflow-hidden ring-1 ring-rose-500/15" aria-label="Confirm and run">
+          <section className="panel animate-fade-up overflow-hidden ring-1 ring-rose-500/15" aria-label={t("Confirm and run")}>
             <div className="h-1 bg-linear-to-r from-rose-500 via-fuchsia-500 to-violet-500" />
             <div className="border-b border-line px-5 py-4">
               <h2 className="flex items-center gap-3 text-[15px] font-semibold">
                 <StepBadge done={canStart}>4</StepBadge>
-                Confirm and run
+                {t("Confirm and run")}
               </h2>
               <p className="mt-2 text-[12px] leading-relaxed text-muted">
-                The copy runs in one transaction: if anything fails, Restore TO is left exactly as it was. An app using Restore TO may pause
-                until the copy finishes.
+                {t(
+                  "The copy runs in one transaction: if anything fails, Restore TO is left exactly as it was. An app using Restore TO may pause until the copy finishes.",
+                )}
               </p>
             </div>
 
@@ -512,26 +537,33 @@ function BackupRestoreWorkspace() {
                 />
                 <span>
                   <span className={`block font-medium ${overwrite ? "text-rose-200" : "text-ink"}`}>
-                    Overwrite the destination
+                    {t("Overwrite the destination")}
                   </span>
                   <span className="mt-0.5 block text-[11.5px] leading-relaxed text-faint">
-                    Delete everything already in <strong className="text-muted">{toLabel}</strong> and replace it. Leave unticked for a new,
-                    empty database — if it is not empty, the run stops and nothing is changed.
+                    {withSlots(
+                      t(
+                        "Delete everything already in {name} and replace it. Leave unticked for a new, empty database — if it is not empty, the run stops and nothing is changed.",
+                      ),
+                      { name: <strong className="text-muted">{toLabel}</strong> },
+                    )}
                   </span>
                 </span>
               </label>
 
-              <Field label={`Type ${destinationName ? `"${destinationName}"` : "the Restore TO name"} to confirm`} tech="confirm_destination_name">
+              <Field
+                label={destinationName ? t('Type "{name}" to confirm', { name: destinationName }) : t("Type the Restore TO name to confirm")}
+                tech="confirm_destination_name"
+              >
                 <span className="relative block">
-                  <LockIcon className={`pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 ${confirmed ? "text-emerald-400" : "text-faint"}`} />
+                  <LockIcon className={`pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 ${confirmed ? "text-emerald-400" : "text-faint"}`} />
                   <input
                     type="text"
                     value={confirmName}
                     onChange={(e) => setConfirmName(e.target.value)}
-                    placeholder={destinationName || "Enter the Restore TO database name first"}
+                    placeholder={destinationName || t("Enter the Restore TO database name first")}
                     autoComplete="off"
                     spellCheck={false}
-                    className={`field pl-9 ${confirmed ? "border-emerald-500/50 focus:border-emerald-500 focus:ring-emerald-500/15" : ""}`}
+                    className={`field ps-9 ${confirmed ? "border-emerald-500/50 focus:border-emerald-500 focus:ring-emerald-500/15" : ""}`}
                     disabled={locked || !destinationName}
                   />
                 </span>
@@ -551,11 +583,17 @@ function BackupRestoreWorkspace() {
                     className="mt-0.5 h-4 w-4 accent-rose-500"
                   />
                   <span>
-                    <span className="block font-semibold text-rose-200">This is a deployed database</span>
+                    <span className="block font-semibold text-rose-200">{t("This is a deployed database")}</span>
                     <span className="mt-0.5 block text-[11.5px] leading-relaxed text-rose-200/70">
-                      I understand this replaces the data in <strong className="text-rose-100">{toLabel}</strong>
-                      {to.DB_HOST.trim() ? <> on <strong className="text-rose-100">{to.DB_HOST.trim()}</strong></> : null} — everyone using it
-                      will see the copied data.
+                      {withSlots(
+                        to.DB_HOST.trim()
+                          ? t("I understand this replaces the data in {name} on {host} — everyone using it will see the copied data.")
+                          : t("I understand this replaces the data in {name} — everyone using it will see the copied data."),
+                        {
+                          name: <strong className="text-rose-100">{toLabel}</strong>,
+                          host: <strong className="text-rose-100">{to.DB_HOST.trim()}</strong>,
+                        },
+                      )}
                     </span>
                   </span>
                 </label>
@@ -563,27 +601,36 @@ function BackupRestoreWorkspace() {
 
               {warning && !running && (
                 <p key={warning} className="flex animate-fade-in items-start gap-2 text-[12px] text-amber-300">
-                  <AlertIcon size={13} className="mt-px shrink-0" /> {warning}
+                  <AlertIcon size={13} className="mt-px shrink-0" /> {localizeProblem(t, warning)}
                 </p>
               )}
               {busyBy && !running && (
-                <Alert tone="warning">A backup &amp; restore started by {busyBy} is running. Wait for it to finish.</Alert>
+                <Alert tone="warning">{t("A backup & restore started by {name} is running. Wait for it to finish.", { name: busyBy })}</Alert>
               )}
               {startError && !upgradeReason && <Alert tone="error">{startError}</Alert>}
               {!running && (outOfRuns ? <UpgradeCard reason="limit" /> : upgradeReason && <UpgradeCard reason={upgradeReason.reason} featureLabel={upgradeReason.featureLabel} />)}
 
               <button type="button" onClick={() => setReviewing(true)} disabled={!canStart} className="btn-accent h-12 w-full text-[14px]">
                 {locked ? <SpinnerIcon size={16} /> : <DatabaseIcon size={16} />}
-                {starting ? "Starting…" : running ? `Running… ${percent}%` : restoreTarget === "remote" ? "Backup & Restore to deployed DB" : "Backup & Restore"}
+                {starting
+                  ? t("Starting…")
+                  : running
+                    ? t("Running… {percent}%", { percent })
+                    : restoreTarget === "remote"
+                      ? t("Backup & Restore to deployed DB")
+                      : t("Backup & Restore")}
               </button>
               {plan?.tier === "free" && !outOfRuns && (
                 <p className="text-center text-[11.5px] text-faint">
                   <strong className="text-muted">
-                    {plan.free_uses.left} of {plan.free_uses.total} free operation{plan.free_uses.total === 1 ? "" : "s"} left
+                    {t(plan.free_uses.total === 1 ? "{left} of {total} free operation left" : "{left} of {total} free operations left", {
+                      left: plan.free_uses.left,
+                      total: plan.free_uses.total,
+                    })}
                   </strong>{" "}
-                  · failed operations don't count ·{" "}
+                  · {t("failed operations don't count")} ·{" "}
                   <Link to="/billing" className="font-medium text-accent-soft hover:text-violet-200 hover:underline">
-                    See plans
+                    {t("See plans")}
                   </Link>
                 </p>
               )}

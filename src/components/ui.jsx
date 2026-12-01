@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 
+import { useT } from "../i18n/I18nContext.jsx";
 import { AlertIcon, CheckCircleIcon, DatabaseIcon, EyeIcon, EyeOffIcon, XCircleIcon } from "./Icons.jsx";
 
 export function Field({ label, tech, hint, children }) {
@@ -17,6 +18,7 @@ export function Field({ label, tech, hint, children }) {
 
 export function PasswordInput({ value, onChange, placeholder, disabled, autoComplete = "new-password", id }) {
   const [visible, setVisible] = useState(false);
+  const t = useT();
   return (
     <span className="relative block">
       <input
@@ -27,13 +29,13 @@ export function PasswordInput({ value, onChange, placeholder, disabled, autoComp
         placeholder={placeholder}
         autoComplete={autoComplete}
         disabled={disabled}
-        className="field pr-11"
+        className="field pe-11"
       />
       <button
         type="button"
         onClick={() => setVisible((current) => !current)}
-        className="absolute right-1.5 top-1/2 inline-flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-lg text-faint transition-colors hover:bg-accent/15 hover:text-accent-soft"
-        aria-label={visible ? "Hide password" : "Show password"}
+        className="absolute end-1.5 top-1/2 inline-flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-lg text-faint transition-colors hover:bg-accent/15 hover:text-accent-soft"
+        aria-label={visible ? t("Hide password") : t("Show password")}
         disabled={disabled}
       >
         {visible ? <EyeOffIcon /> : <EyeIcon />}
@@ -43,6 +45,7 @@ export function PasswordInput({ value, onChange, placeholder, disabled, autoComp
 }
 
 export function Toggle({ checked, onChange, disabled, label }) {
+  const t = useT();
   return (
     <button
       type="button"
@@ -55,7 +58,7 @@ export function Toggle({ checked, onChange, disabled, label }) {
     >
       <span
         className={`relative h-[22px] w-[40px] rounded-full transition-all duration-300 ${
-          checked ? "bg-linear-to-r from-violet-600 to-fuchsia-500 shadow-[0_0_14px_-2px_rgb(168_85_247/0.7)]" : "bg-[#2e2647]"
+          checked ? "bg-linear-to-r from-violet-600 to-fuchsia-500 shadow-[0_0_14px_-2px_rgb(168_85_247/0.7)]" : "bg-line-strong"
         }`}
       >
         <span
@@ -64,7 +67,7 @@ export function Toggle({ checked, onChange, disabled, label }) {
           }`}
         />
       </span>
-      <span className="min-w-[24px] text-left">{checked ? "On" : "Off"}</span>
+      <span className="min-w-[24px] text-start">{checked ? t("On") : t("Off")}</span>
     </button>
   );
 }
@@ -119,7 +122,7 @@ export function BrandMark({ size = "md" }) {
   const icon = size === "lg" ? 26 : size === "sm" ? 16 : 19;
   return (
     <span
-      className={`relative inline-flex shrink-0 items-center justify-center bg-linear-to-br from-violet-500 via-purple-600 to-fuchsia-600 text-white shadow-lg shadow-violet-900/50 ring-1 ring-inset ring-white/20 ${box}`}
+      className={`relative inline-flex shrink-0 items-center justify-center bg-linear-to-br from-violet-500 via-purple-600 to-fuchsia-600 text-white shadow-lg shadow-violet-900/50 ring-1 ring-inset ring-tint/20 ${box}`}
     >
       <DatabaseIcon size={icon} />
     </span>
@@ -127,7 +130,9 @@ export function BrandMark({ size = "md" }) {
 }
 
 /** Full-screen branded loader used while the session is checked. */
-export function BrandLoader({ label = "Loading…" }) {
+export function BrandLoader({ label }) {
+  const t = useT();
+  const text = label ?? t("Loading…");
   return (
     <div className="flex min-h-screen flex-col items-center justify-center gap-5" role="status" aria-live="polite">
       <div className="relative flex h-24 w-24 items-center justify-center">
@@ -139,7 +144,7 @@ export function BrandLoader({ label = "Loading…" }) {
         </span>
       </div>
       <div className="text-center">
-        <p className="text-[13px] font-medium text-ink">{label}</p>
+        <p className="text-[13px] font-medium text-ink">{text}</p>
         <LoadingDots className="mt-2" />
       </div>
     </div>
@@ -161,7 +166,7 @@ export function ProgressBar({ percent, size = "md", tone = "accent", animated = 
   if (indeterminate) {
     const h = size === "sm" ? "h-1.5" : size === "lg" ? "h-3.5" : "h-2.5";
     return (
-      <div className={`relative w-full overflow-hidden rounded-full bg-[#221b3b] ring-1 ring-inset ring-white/5 ${h}`} role="progressbar" aria-busy="true">
+      <div className={`relative w-full overflow-hidden rounded-full bg-track ring-1 ring-inset ring-tint/5 ${h}`} role="progressbar" aria-busy="true">
         <div className="absolute inset-y-0 left-0 w-1/3 animate-indeterminate rounded-full bg-linear-to-r from-violet-600 via-fuchsia-500 to-violet-600 shadow-[0_0_14px_rgb(168_85_247/0.6)]" />
       </div>
     );
@@ -176,7 +181,7 @@ export function ProgressBar({ percent, size = "md", tone = "accent", animated = 
   const value = Math.max(0, Math.min(100, percent));
   return (
     <div
-      className={`relative w-full overflow-hidden rounded-full bg-[#221b3b] ring-1 ring-inset ring-white/5 ${height}`}
+      className={`relative w-full overflow-hidden rounded-full bg-track ring-1 ring-inset ring-tint/5 ${height}`}
       role="progressbar"
       aria-valuemin={0}
       aria-valuemax={100}
@@ -196,7 +201,7 @@ export function ProgressBar({ percent, size = "md", tone = "accent", animated = 
                 backgroundSize: "28px 28px",
               }}
             />
-            <span className="absolute inset-0 animate-shimmer bg-linear-to-r from-transparent via-white/40 to-transparent" />
+            <span className="absolute inset-0 animate-shimmer bg-linear-to-r from-transparent via-tint/40 to-transparent" />
           </>
         )}
       </div>
@@ -218,7 +223,7 @@ export function ProgressRing({ percent, size = 96, stroke = 8, children }) {
             <stop offset="100%" stopColor="#e879f9" />
           </linearGradient>
         </defs>
-        <circle cx={size / 2} cy={size / 2} r={radius} stroke="#241d3f" strokeWidth={stroke} fill="none" />
+        <circle cx={size / 2} cy={size / 2} r={radius} stroke="var(--color-track)" strokeWidth={stroke} fill="none" />
         <circle
           cx={size / 2}
           cy={size / 2}
@@ -309,7 +314,7 @@ export function Avatar({ name = "", size = "md" }) {
   const box = size === "sm" ? "h-8 w-8 text-[11px]" : size === "lg" ? "h-11 w-11 text-sm" : "h-9 w-9 text-xs";
   return (
     <span
-      className={`inline-flex shrink-0 items-center justify-center rounded-full bg-linear-to-br font-bold text-white ring-2 ring-white/10 ${AVATAR_GRADIENTS[hash % AVATAR_GRADIENTS.length]} ${box}`}
+      className={`inline-flex shrink-0 items-center justify-center rounded-full bg-linear-to-br font-bold text-white ring-2 ring-tint/10 ${AVATAR_GRADIENTS[hash % AVATAR_GRADIENTS.length]} ${box}`}
       aria-hidden
     >
       {initials}

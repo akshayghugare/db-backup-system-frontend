@@ -2,9 +2,11 @@ import { useEffect, useRef } from "react";
 
 import { AlertIcon, CloseIcon, SpinnerIcon } from "../Icons.jsx";
 import Portal from "../Portal.jsx";
+import { useT } from "../../i18n/I18nContext.jsx";
 
 /** Centered dialog in the same style as the Backup & Restore review modal. Escape / backdrop click closes it. */
 export function AdminModal({ title, subtitle, icon, tone = "accent", onClose, children, footer, width = "max-w-[520px]", busy = false }) {
+  const t = useT();
   const panelRef = useRef(null);
 
   useEffect(() => {
@@ -28,7 +30,7 @@ export function AdminModal({ title, subtitle, icon, tone = "accent", onClose, ch
   return (
     <Portal>
     <div
-      className="fixed inset-0 z-50 flex animate-fade-in items-center justify-center bg-[#05030b]/75 p-4 backdrop-blur-md"
+      className="fixed inset-0 z-50 flex animate-fade-in items-center justify-center bg-overlay/75 p-4 backdrop-blur-md"
       onMouseDown={(event) => event.target === event.currentTarget && !busy && onClose()}
     >
       <div
@@ -51,7 +53,7 @@ export function AdminModal({ title, subtitle, icon, tone = "accent", onClose, ch
             type="button"
             onClick={onClose}
             disabled={busy}
-            aria-label="Close"
+            aria-label={t("Close")}
             className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-faint transition-colors hover:bg-raised hover:text-ink disabled:opacity-50"
           >
             <CloseIcon size={15} />
@@ -66,7 +68,8 @@ export function AdminModal({ title, subtitle, icon, tone = "accent", onClose, ch
 }
 
 /** Yes/no confirmation. `confirmTone="danger"` makes the confirm button red. */
-export function ConfirmDialog({ title, children, confirmLabel = "Confirm", confirmTone = "danger", icon, busy = false, onConfirm, onCancel }) {
+export function ConfirmDialog({ title, children, confirmLabel, confirmTone = "danger", icon, busy = false, onConfirm, onCancel }) {
+  const t = useT();
   const confirmClass =
     confirmTone === "danger"
       ? "btn-accent from-rose-600 via-rose-600 to-pink-600 shadow-rose-950/50"
@@ -81,10 +84,10 @@ export function ConfirmDialog({ title, children, confirmLabel = "Confirm", confi
       footer={
         <>
           <button type="button" className="btn-ghost" onClick={onCancel} disabled={busy} data-autofocus>
-            Cancel
+            {t("Cancel")}
           </button>
           <button type="button" className={confirmClass} onClick={onConfirm} disabled={busy}>
-            {busy && <SpinnerIcon />} {confirmLabel}
+            {busy && <SpinnerIcon />} {confirmLabel ?? t("Confirm")}
           </button>
         </>
       }

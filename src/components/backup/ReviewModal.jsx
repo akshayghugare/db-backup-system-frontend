@@ -1,7 +1,8 @@
-import { useEffect, useRef } from "react";
+import { Fragment, useEffect, useRef } from "react";
 
 import { AlertIcon, DatabaseIcon, DownloadIcon, ServerIcon, UploadIcon } from "../Icons.jsx";
 import Portal from "../Portal.jsx";
+import { useT } from "../../i18n/I18nContext.jsx";
 
 function Endpoint({ tone, icon, role, name, host }) {
   const styles =
@@ -22,6 +23,7 @@ function Endpoint({ tone, icon, role, name, host }) {
 }
 
 export default function ReviewModal({ from, to, overwrite, restoreTarget = "local", mode, selectionSummary, onCancel, onConfirm }) {
+  const t = useT();
   const remote = restoreTarget === "remote";
   const cancelRef = useRef(null);
 
@@ -40,7 +42,7 @@ export default function ReviewModal({ from, to, overwrite, restoreTarget = "loca
   return (
     <Portal>
     <div
-      className="fixed inset-0 z-50 flex animate-fade-in items-center justify-center bg-[#05030b]/75 p-4 backdrop-blur-md"
+      className="fixed inset-0 z-50 flex animate-fade-in items-center justify-center bg-overlay/75 p-4 backdrop-blur-md"
       onMouseDown={(event) => event.target === event.currentTarget && onCancel()}
     >
       <div
@@ -56,17 +58,19 @@ export default function ReviewModal({ from, to, overwrite, restoreTarget = "loca
           </span>
           <div>
             <h3 id="review-title" className="text-[17px] font-bold tracking-tight">
-              Start Backup &amp; Restore?
+              {t("Start Backup & Restore?")}
             </h3>
             <p className="text-[12.5px] text-muted">
-              Copy {mode === "SELECTED" ? "the structure, and data of the selected tables" : "everything"} — review before it starts.
+              {mode === "SELECTED"
+                ? t("Copy the structure, and data of the selected tables — review before it starts.")
+                : t("Copy everything — review before it starts.")}
             </p>
           </div>
         </div>
 
         <div className="space-y-3 px-6 py-4 text-[13px]">
           <div className="flex items-stretch gap-2">
-            <Endpoint tone="from" icon={<UploadIcon size={11} />} role="Backup FROM" name={fromLabel} host={`${from.DB_HOST.trim()}:${from.DB_PORT}`} />
+            <Endpoint tone="from" icon={<UploadIcon size={11} />} role={t("Backup FROM")} name={fromLabel} host={`${from.DB_HOST.trim()}:${from.DB_PORT}`} />
             <span className="flex items-center">
               <svg viewBox="0 0 36 12" className="h-3 w-9" aria-hidden>
                 <path d="M0 6 H36" stroke="#a78bfa" strokeWidth="2" strokeDasharray="4 4" strokeLinecap="round" className="animate-flow" />
@@ -75,7 +79,7 @@ export default function ReviewModal({ from, to, overwrite, restoreTarget = "loca
             <Endpoint
               tone={remote ? "remote" : "to"}
               icon={remote ? <ServerIcon size={11} /> : <DownloadIcon size={11} />}
-              role={remote ? "Restore TO · deployed" : "Restore TO · local"}
+              role={remote ? t("Restore TO · deployed") : t("Restore TO · local")}
               name={toLabel}
               host={`${to.DB_HOST.trim()}:${to.DB_PORT}`}
             />
@@ -85,8 +89,13 @@ export default function ReviewModal({ from, to, overwrite, restoreTarget = "loca
             <p className="flex items-start gap-2 rounded-xl border border-rose-500/45 bg-rose-500/[0.10] px-3.5 py-2.5 text-[12.5px] font-medium text-rose-100">
               <AlertIcon className="mt-0.5 shrink-0 text-rose-400" />
               <span>
-                This is a <strong>deployed database</strong> on {to.DB_HOST.trim()}. Apps and people using it will see the copied data as soon
-                as the run finishes.
+                {t("This is a {deployed} on {host}. Apps and people using it will see the copied data as soon as the run finishes.", {
+                  host: to.DB_HOST.trim(),
+                })
+                  .split(/\{(\w+)\}/)
+                  .map((part, index) =>
+                    index % 2 === 1 ? <Fragment key={index}>{part === "deployed" ? <strong>{t("deployed database")}</strong> : `{${part}}`}</Fragment> : part,
+                  )}
               </span>
             </p>
           )}
@@ -96,19 +105,21 @@ export default function ReviewModal({ from, to, overwrite, restoreTarget = "loca
           {overwrite ? (
             <p className="flex items-start gap-2 rounded-xl border border-rose-500/35 bg-rose-500/[0.07] px-3.5 py-2.5 text-[12.5px] text-rose-200">
               <AlertIcon className="mt-0.5 text-rose-400" />
-              Everything currently in {toLabel} will be deleted and replaced. This cannot be undone once it finishes.
+              {t("Everything currently in {name} will be deleted and replaced. This cannot be undone once it finishes.", { name: toLabel })}
             </p>
           ) : (
             <p className="rounded-xl border border-line bg-field/50 px-3.5 py-2.5 text-[12.5px] text-muted">
-              {toLabel} must be empty. If it already contains anything, the run stops without changing it.
+              {t("{name} must be empty. If it already contains anything, the run stops without changing it.", { name: toLabel })}
             </p>
           )}
-          <p className="text-[12px] text-faint">{fromLabel} is only read and is not changed. The copy runs in the background on the server.</p>
+          <p className="text-[12px] text-faint">
+            {t("{name} is only read and is not changed. The copy runs in the background on the server.", { name: fromLabel })}
+          </p>
         </div>
 
         <div className="flex justify-end gap-2 border-t border-line bg-raised/30 px-6 py-4">
           <button ref={cancelRef} type="button" className="btn-ghost" onClick={onCancel}>
-            Cancel
+            {t("Cancel")}
           </button>
           <button
             type="button"
@@ -118,11 +129,11 @@ export default function ReviewModal({ from, to, overwrite, restoreTarget = "loca
             <DatabaseIcon />
             {remote
               ? overwrite
-                ? `Replace ${toLabel} on ${to.DB_HOST.trim()}`
-                : `Copy into ${toLabel} on ${to.DB_HOST.trim()}`
+                ? t("Replace {name} on {host}", { name: toLabel, host: to.DB_HOST.trim() })
+                : t("Copy into {name} on {host}", { name: toLabel, host: to.DB_HOST.trim() })
               : overwrite
-                ? `Replace ${toLabel} and copy`
-                : "Copy now"}
+                ? t("Replace {name} and copy", { name: toLabel })
+                : t("Copy now")}
           </button>
         </div>
       </div>

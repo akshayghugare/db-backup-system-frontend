@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 
 import {
@@ -43,6 +43,16 @@ import PendingApproval from "../components/PendingApproval.jsx";
 import { Alert, EmptyState, LoadingDots, ProgressBar, SectionHeader, SkeletonRows, StatusPill } from "../components/ui.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
 import { useBilling } from "../context/BillingContext.jsx";
+import { translate, useT } from "../i18n/I18nContext.jsx";
+
+/** Puts JSX (a <strong>, a link…) in place of {name} slots of an already translated sentence. */
+const renderSlots = (text, slots) =>
+  String(text)
+    .split(/(\{\w+\})/)
+    .map((part, index) => {
+      const name = part.match(/^\{(\w+)\}$/)?.[1];
+      return name && name in slots ? <Fragment key={index}>{slots[name]}</Fragment> : part;
+    });
 
 /* ------------------------------------------------------------------ */
 /* Checkout return (?checkout=success&session_id=… / ?checkout=cancelled) */
@@ -130,13 +140,14 @@ function useCheckoutReturn(refresh, onPaid) {
 }
 
 function CheckoutNotice({ state, onRetry, onDismiss }) {
+  const t = useT();
   if (!state) return null;
   if (state.status === "confirming") {
     return (
       <Alert tone="info" role="status">
         <span className="flex flex-wrap items-center gap-2">
-          <strong className="font-semibold">Confirming your payment…</strong>
-          <span className="text-violet-200/80">This only takes a few seconds.</span>
+          <strong className="font-semibold">{t("Confirming your payment…")}</strong>
+          <span className="text-violet-200/80">{t("This only takes a few seconds.")}</span>
           <LoadingDots />
         </span>
       </Alert>
@@ -147,15 +158,18 @@ function CheckoutNotice({ state, onRetry, onDismiss }) {
       <Alert tone="success" role="status">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <span>
-            <strong className="block font-semibold">Welcome to Premium!</strong>
-            Your subscription is active — enjoy unlimited backup &amp; restore operations and every Premium feature. Your{" "}
-            <a href="#license" className="font-semibold underline underline-offset-2 hover:text-white">
-              license key
-            </a>{" "}
-            for the desktop app is below.
+            <strong className="block font-semibold">{t("Welcome to Premium!")}</strong>
+            {t("Your subscription is active — enjoy unlimited backup & restore operations and every Premium feature.")}{" "}
+            {renderSlots(t("Your {licenseKey} for the desktop app is below."), {
+              licenseKey: (
+                <a href="#license" className="font-semibold underline underline-offset-2 hover:text-ink">
+                  {t("license key")}
+                </a>
+              ),
+            })}
           </span>
           <button type="button" className="btn-ghost btn-sm" onClick={onDismiss}>
-            Dismiss
+            {t("Dismiss")}
           </button>
         </div>
       </Alert>
@@ -166,11 +180,11 @@ function CheckoutNotice({ state, onRetry, onDismiss }) {
       <Alert tone="warning" role="status">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <span>
-            <strong className="block font-semibold">Your payment is still being confirmed</strong>
-            Stripe hasn't finished processing it yet. This can take a minute — nothing is lost.
+            <strong className="block font-semibold">{t("Your payment is still being confirmed")}</strong>
+            {t("Stripe hasn't finished processing it yet. This can take a minute — nothing is lost.")}
           </span>
           <button type="button" className="btn-ghost btn-sm" onClick={onRetry}>
-            <RefreshIcon size={13} /> Check again
+            <RefreshIcon size={13} /> {t("Check again")}
           </button>
         </div>
       </Alert>
@@ -179,17 +193,18 @@ function CheckoutNotice({ state, onRetry, onDismiss }) {
   if (state.status === "error") {
     return (
       <Alert tone="error">
-        <strong className="block font-semibold">We couldn't confirm your payment</strong>
-        {state.message || "Something went wrong."} If you were charged, it will appear below shortly — otherwise contact your admin.
+        <strong className="block font-semibold">{t("We couldn't confirm your payment")}</strong>
+        {state.message ? t(state.message) : t("Something went wrong.")}{" "}
+        {t("If you were charged, it will appear below shortly — otherwise contact your admin.")}
       </Alert>
     );
   }
   return (
     <Alert tone="info" role="status">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <span>Checkout cancelled — no payment was taken.</span>
+        <span>{t("Checkout cancelled — no payment was taken.")}</span>
         <button type="button" className="btn-ghost btn-sm" onClick={onDismiss}>
-          Dismiss
+          {t("Dismiss")}
         </button>
       </div>
     </Alert>
@@ -200,13 +215,15 @@ function CheckoutNotice({ state, onRetry, onDismiss }) {
 /* Small shared pieces                                                  */
 /* ------------------------------------------------------------------ */
 
-const freeOperations = (n) => `${n} free operation${Number(n) === 1 ? "" : "s"}`;
+const freeOperations = (n) =>
+  Number(n) === 1 ? translate("{count} free operation", { count: n }) : translate("{count} free operations", { count: n });
 
 function TierBadge({ data }) {
+  const t = useT();
   if (data.tier === "admin") {
     return (
       <span className="inline-flex items-center gap-1.5 rounded-full bg-sky-500/10 px-2.5 py-1 text-[11px] font-semibold text-sky-200 ring-1 ring-inset ring-sky-400/30">
-        <ShieldIcon size={11} /> Admin
+        <ShieldIcon size={11} /> {t("Admin")}
       </span>
     );
   }
@@ -214,13 +231,13 @@ function TierBadge({ data }) {
     return (
       <span className="inline-flex items-center gap-1.5 rounded-full bg-fuchsia-500/10 px-2.5 py-1 text-[11px] font-semibold text-fuchsia-100 ring-1 ring-inset ring-fuchsia-400/35">
         <CrownIcon size={11} className="text-fuchsia-300" />
-        {data.premium_source === "complimentary" ? "Premium · complimentary" : data.premium_source === "master" ? "Full access" : "Premium"}
+        {data.premium_source === "complimentary" ? t("Premium · complimentary") : data.premium_source === "master" ? t("Full access") : t("Premium")}
       </span>
     );
   }
   return (
     <span className="inline-flex items-center gap-1.5 rounded-full bg-raised px-2.5 py-1 text-[11px] font-semibold text-muted ring-1 ring-inset ring-line-strong">
-      <ZapIcon size={11} /> Free plan
+      <ZapIcon size={11} /> {t("Free plan")}
     </span>
   );
 }
@@ -243,6 +260,7 @@ const SUBSCRIPTION_STATUS = {
 const DEVICE_EXHAUSTED = "The free operations on this computer have already been used by another account.";
 
 function FreeUsage({ data, onStartFree, freeBusy, freeError }) {
+  const t = useT();
   const usage = data.free_uses ?? {};
   const total = Math.max(0, Number(usage.total) || 0);
   const used = Math.max(0, Math.min(total, Number(usage.used) || 0));
@@ -254,20 +272,22 @@ function FreeUsage({ data, onStartFree, freeBusy, freeError }) {
     const offered = total || Math.max(0, Number(usage.limit) || 0);
     return (
       <div className="space-y-3">
-        <p className="text-[16px] font-bold text-ink">Free plan — not started yet</p>
+        <p className="text-[16px] font-bold text-ink">{t("Free plan — not started yet")}</p>
         <p className="text-[13px] leading-relaxed text-muted">
-          Start the free plan to get <strong className="text-ink">{freeOperations(offered)}</strong> — no card needed. Or choose Premium below for
-          unlimited operations.
+          {renderSlots(t("Start the free plan to get {operations} — no card needed."), {
+            operations: <strong className="text-ink">{freeOperations(offered)}</strong>,
+          })}{" "}
+          {t("Or choose Premium below for unlimited operations.")}
         </p>
         {usage.device_exhausted && (
           <Alert tone="warning" animation="">
-            {DEVICE_EXHAUSTED}
+            {t(DEVICE_EXHAUSTED)}
           </Alert>
         )}
-        {freeError && <Alert tone="error">{freeError}</Alert>}
+        {freeError && <Alert tone="error">{t(freeError)}</Alert>}
         <button type="button" className="btn-accent btn-sm" onClick={onStartFree} disabled={freeBusy}>
           {freeBusy ? <SpinnerIcon size={13} /> : <ZapIcon size={13} />}
-          {freeBusy ? "Starting…" : "Start free plan"}
+          {freeBusy ? t("Starting…") : t("Start free plan")}
         </button>
       </div>
     );
@@ -277,40 +297,52 @@ function FreeUsage({ data, onStartFree, freeBusy, freeError }) {
     <div className="space-y-3">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <p className="text-[14px] font-semibold text-ink">
-          <span className="tabular-nums">{used}</span> of <span className="tabular-nums">{total}</span> free operations used
+          {renderSlots(t("{used} of {total} free operations used"), {
+            used: <span className="tabular-nums">{used}</span>,
+            total: <span className="tabular-nums">{total}</span>,
+          })}
         </p>
         <p className={`text-[12.5px] font-medium ${left === 0 ? "text-rose-300" : left === 1 ? "text-amber-300" : "text-faint"}`}>
-          {left === 0 ? "None left" : `${left} left`}
+          {left === 0 ? t("None left") : t("{count} left", { count: left })}
         </p>
       </div>
       <ProgressBar percent={total ? (used / total) * 100 : 100} tone={left === 0 ? "danger" : "accent"} animated={false} size="sm" />
       <p className="text-[12.5px] leading-relaxed text-muted">
-        A free operation is counted only when a backup &amp; restore finishes successfully — failed operations never use one up.
-        {bonus > 0 && ` This includes ${bonus} bonus operation${bonus === 1 ? "" : "s"} from your admin.`}
+        {t("A free operation is counted only when a backup & restore finishes successfully — failed operations never use one up.")}
+        {bonus > 0 &&
+          ` ${
+            bonus === 1
+              ? t("This includes {count} bonus operation from your admin.", { count: bonus })
+              : t("This includes {count} bonus operations from your admin.", { count: bonus })
+          }`}
       </p>
       {usage.device_exhausted && (
         <Alert tone="warning" animation="">
-          {DEVICE_EXHAUSTED} Subscribe for unlimited operations on this computer.
+          {t(DEVICE_EXHAUSTED)} {t("Subscribe for unlimited operations on this computer.")}
         </Alert>
       )}
       {left === 0 && !usage.device_exhausted && (
         <p className="text-[12.5px] leading-relaxed text-muted">
-          You've used every free operation. Subscribe for unlimited operations — your history and connections stay exactly as they are.
+          {t("You've used every free operation. Subscribe for unlimited operations — your history and connections stay exactly as they are.")}
         </p>
       )}
-      {ended && <p className="text-[12px] text-faint">Your previous subscription ended on {formatDate(ended)}.</p>}
+      {ended && <p className="text-[12px] text-faint">{t("Your previous subscription ended on {date}.", { date: formatDate(ended) })}</p>}
     </div>
   );
 }
 
 function SubscriptionDetails({ subscription, paymentIssue, onManage, manageBusy, manageDisabled }) {
+  const t = useT();
   const status = SUBSCRIPTION_STATUS[subscription.status] ?? { pill: "PENDING", label: subscription.status };
   const end = formatDate(subscription.current_period_end);
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2.5">
-        <p className="text-[16px] font-bold text-ink">{subscription.plan_name || "Premium"}</p>
-        <StatusPill status={subscription.cancel_at_period_end ? "WAITING" : status.pill} label={subscription.cancel_at_period_end ? "Canceling" : status.label} />
+        <p className="text-[16px] font-bold text-ink">{subscription.plan_name || t("Premium")}</p>
+        <StatusPill
+          status={subscription.cancel_at_period_end ? "WAITING" : status.pill}
+          label={subscription.cancel_at_period_end ? t("Canceling") : t(status.label)}
+        />
       </div>
       <p className="text-[13px] text-muted">
         {formatMoney(subscription.amount, subscription.currency)} / {formatInterval(subscription.interval, subscription.interval_count)}
@@ -318,11 +350,11 @@ function SubscriptionDetails({ subscription, paymentIssue, onManage, manageBusy,
           <>
             {" · "}
             {subscription.cancel_at_period_end ? (
-              <span className="text-amber-200">Cancels on {end} — you keep Premium until then</span>
+              <span className="text-amber-200">{t("Cancels on {date} — you keep Premium until then", { date: end })}</span>
             ) : subscription.status === "trialing" ? (
-              `Trial ends on ${end}`
+              t("Trial ends on {date}", { date: end })
             ) : (
-              `Renews on ${end}`
+              t("Renews on {date}", { date: end })
             )}
           </>
         )}
@@ -331,12 +363,12 @@ function SubscriptionDetails({ subscription, paymentIssue, onManage, manageBusy,
         <Alert tone="warning" animation="">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <span>
-              <strong className="block font-semibold">Your last payment didn't go through</strong>
-              Stripe will retry automatically. Update your card to keep Premium without interruption.
+              <strong className="block font-semibold">{t("Your last payment didn't go through")}</strong>
+              {t("Stripe will retry automatically. Update your card to keep Premium without interruption.")}
             </span>
             <button type="button" className="btn-accent btn-sm" onClick={onManage} disabled={manageBusy || manageDisabled}>
               {manageBusy ? <SpinnerIcon size={13} /> : <CreditCardIcon size={13} />}
-              Update payment method
+              {t("Update payment method")}
             </button>
           </div>
         </Alert>
@@ -346,12 +378,13 @@ function SubscriptionDetails({ subscription, paymentIssue, onManage, manageBusy,
 }
 
 function CurrentPlanCard({ data, mode, onManage, manageBusy, onStartFree, freeBusy, freeError }) {
+  const t = useT();
   const subscription = data.subscription?.is_premium ? data.subscription : null;
   const manageDisabled = mode === "disabled";
 
   let body;
   if (data.tier === "admin") {
-    body = <p className="text-[13.5px] leading-relaxed text-muted">Admins have every feature — unlimited operations, no subscription needed.</p>;
+    body = <p className="text-[13.5px] leading-relaxed text-muted">{t("Admins have every feature — unlimited operations, no subscription needed.")}</p>;
   } else if (data.is_premium && data.premium_source === "subscription" && subscription) {
     body = (
       <SubscriptionDetails
@@ -365,9 +398,11 @@ function CurrentPlanCard({ data, mode, onManage, manageBusy, onStartFree, freeBu
   } else if (data.is_premium && data.premium_source === "master") {
     body = (
       <div className="space-y-1.5">
-        <p className="text-[16px] font-bold text-ink">Full access (owner key)</p>
+        <p className="text-[16px] font-bold text-ink">{t("Full access (owner key)")}</p>
         <p className="text-[13px] leading-relaxed text-muted">
-          This account has permanent full access — every feature and unlimited operations on the website and the desktop app. No subscription needed.
+          {t(
+            "This account has permanent full access — every feature and unlimited operations on the website and the desktop app. No subscription needed."
+          )}
         </p>
       </div>
     );
@@ -375,16 +410,18 @@ function CurrentPlanCard({ data, mode, onManage, manageBusy, onStartFree, freeBu
     body = (
       <div className="space-y-1.5">
         <p className="text-[16px] font-bold text-ink">
-          Premium (complimentary){data.comp_premium_until ? ` until ${formatDate(data.comp_premium_until)}` : ""}
+          {data.comp_premium_until
+            ? t("Premium (complimentary) until {date}", { date: formatDate(data.comp_premium_until) })
+            : t("Premium (complimentary)")}
         </p>
         <p className="text-[13px] leading-relaxed text-muted">
-          Your admin gave you Premium — every feature and unlimited operations.
-          {data.comp_premium_until && " When it ends you'll be back on the free plan unless you subscribe."}
+          {t("Your admin gave you Premium — every feature and unlimited operations.")}
+          {data.comp_premium_until && ` ${t("When it ends you'll be back on the free plan unless you subscribe.")}`}
         </p>
       </div>
     );
   } else if (data.is_premium) {
-    body = <p className="text-[13.5px] text-muted">You have Premium — every feature and unlimited operations.</p>;
+    body = <p className="text-[13.5px] text-muted">{t("You have Premium — every feature and unlimited operations.")}</p>;
   } else if (subscription) {
     // Paid, but the license key is not activated on this device (desktop app on a new computer).
     body = (
@@ -398,9 +435,11 @@ function CurrentPlanCard({ data, mode, onManage, manageBusy, onStartFree, freeBu
         />
         {data.blocking_reason === "LICENSE_NOT_ACTIVATED" && (
           <Alert tone="warning" animation="">
-            Your license key isn't activated on this {isDesktopApp() ? "computer" : "device"} yet, so Premium is paused here.{" "}
-            <a href="#license" className="font-semibold underline underline-offset-2 hover:text-white">
-              Activate it below
+            {isDesktopApp()
+              ? t("Your license key isn't activated on this computer yet, so Premium is paused here.")
+              : t("Your license key isn't activated on this device yet, so Premium is paused here.")}{" "}
+            <a href="#license" className="font-semibold underline underline-offset-2 hover:text-ink">
+              {t("Activate it below")}
             </a>
             .
           </Alert>
@@ -419,20 +458,20 @@ function CurrentPlanCard({ data, mode, onManage, manageBusy, onStartFree, freeBu
             <CrownIcon size={16} />
           </span>
         }
-        title={<span id="current-plan-title">Current plan</span>}
-        subtitle="What you have today and how many operations you have used."
+        title={<span id="current-plan-title">{t("Current plan")}</span>}
+        subtitle={t("What you have today and how many operations you have used.")}
         right={
           <div className="flex flex-wrap items-center gap-2">
             <TierBadge data={data} />
             {subscription && (
               <button type="button" className="btn-ghost btn-sm" onClick={onManage} disabled={manageBusy || manageDisabled}>
                 {manageBusy ? <SpinnerIcon size={13} /> : mode === "external" ? <ExternalLinkIcon size={13} /> : <CreditCardIcon size={13} />}
-                Manage subscription
+                {t("Manage subscription")}
               </button>
             )}
             {!data.is_premium && data.tier === "free" && !subscription && (
               <a href="#plans" className="btn-ghost btn-sm no-underline">
-                See plans
+                {t("See plans")}
               </a>
             )}
           </div>
@@ -448,15 +487,16 @@ function CurrentPlanCard({ data, mode, onManage, manageBusy, onStartFree, freeBu
 /* ------------------------------------------------------------------ */
 
 function PromotionBanner({ promotion, canApply, onUse }) {
+  const t = useT();
   const discount = formatPromotionDiscount(promotion);
   const duration = formatPromotionDuration(promotion);
   const expires = formatDate(promotion.expires_at);
   return (
     <section
-      aria-label="Current offer"
+      aria-label={t("Current offer")}
       className="relative animate-fade-up overflow-hidden rounded-2xl border border-fuchsia-500/30 bg-linear-to-r from-violet-600/[0.12] via-fuchsia-600/[0.08] to-purple-600/[0.1] p-4 sm:p-5"
     >
-      <div className="pointer-events-none absolute -right-10 -top-16 h-40 w-40 rounded-full bg-fuchsia-500/15 blur-3xl" />
+      <div className="pointer-events-none absolute -end-10 -top-16 h-40 w-40 rounded-full bg-fuchsia-500/15 blur-3xl" />
       <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex min-w-0 items-start gap-3">
           <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-fuchsia-500/20 text-fuchsia-200 ring-1 ring-inset ring-fuchsia-400/30">
@@ -469,21 +509,21 @@ function PromotionBanner({ promotion, canApply, onUse }) {
                   <span className="gradient-text">{discount}</span> {duration}
                 </>
               ) : (
-                "Special offer"
+                t("Special offer")
               )}
             </p>
             {promotion.description && <p className="mt-0.5 text-[13px] text-muted">{promotion.description}</p>}
-            {expires && <p className="mt-0.5 text-[12px] text-faint">Offer ends {expires}</p>}
+            {expires && <p className="mt-0.5 text-[12px] text-faint">{t("Offer ends {date}", { date: expires })}</p>}
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <code className="inline-flex h-8 items-center rounded-lg border border-dashed border-fuchsia-400/50 bg-field/80 px-3 font-mono text-[13px] font-semibold tracking-wider text-fuchsia-100">
+          <code dir="ltr" className="inline-flex h-8 items-center rounded-lg border border-dashed border-fuchsia-400/50 bg-field/80 px-3 font-mono text-[13px] font-semibold tracking-wider text-fuchsia-100">
             {promotion.code}
           </code>
-          <CopyButton text={promotion.code} label="Copy" srLabel={`Copy promo code ${promotion.code}`} />
+          <CopyButton text={promotion.code} label={t("Copy")} srLabel={t("Copy promo code {code}", { code: promotion.code })} />
           {canApply && (
             <button type="button" className="btn-ghost btn-sm" onClick={() => onUse(promotion.code)}>
-              Use this code
+              {t("Use this code")}
             </button>
           )}
         </div>
@@ -497,6 +537,7 @@ function PromotionBanner({ promotion, canApply, onUse }) {
 /* ------------------------------------------------------------------ */
 
 function PlanCard({ plan, button, onSubscribe }) {
+  const t = useT();
   const featured = plan.is_featured;
   return (
     <article
@@ -508,8 +549,8 @@ function PlanCard({ plan, button, onSubscribe }) {
       aria-labelledby={`plan-${plan.id}-name`}
     >
       {featured && (
-        <span className="absolute -top-2.5 left-5 inline-flex items-center gap-1 rounded-full bg-linear-to-r from-violet-600 to-fuchsia-600 px-2.5 py-0.5 text-[10.5px] font-bold uppercase tracking-wider text-white shadow-md shadow-violet-950/60">
-          <SparklesIcon size={10} /> Recommended
+        <span className="absolute -top-2.5 start-5 inline-flex items-center gap-1 rounded-full bg-linear-to-r from-violet-600 to-fuchsia-600 px-2.5 py-0.5 text-[10.5px] font-bold uppercase tracking-wider text-white shadow-md shadow-violet-950/60">
+          <SparklesIcon size={10} /> {t("Recommended")}
         </span>
       )}
       <h3 id={`plan-${plan.id}-name`} className="text-[15px] font-semibold text-ink">
@@ -519,13 +560,13 @@ function PlanCard({ plan, button, onSubscribe }) {
         <span className="text-[28px] font-bold tracking-tight text-ink">{formatMoney(plan.amount, plan.currency)}</span>
         <span className="text-[13px] text-faint">/ {formatInterval(plan.interval, plan.interval_count)}</span>
       </p>
-      {plan.description && <p className="mt-1.5 text-[12.5px] leading-relaxed text-muted">{plan.description}</p>}
+      {plan.description && <p className="mt-1.5 text-[12.5px] leading-relaxed text-muted">{t(plan.description)}</p>}
       {plan.benefits?.length > 0 && (
         <ul className="mt-4 space-y-2">
           {plan.benefits.map((benefit) => (
             <li key={benefit} className="flex items-start gap-2 text-[12.5px] text-muted">
               <CheckIcon size={13} className="mt-0.5 text-emerald-400" />
-              <span>{benefit}</span>
+              <span>{t(benefit)}</span>
             </li>
           ))}
         </ul>
@@ -567,23 +608,24 @@ function PlansSection({
   const subscription = data.subscription?.is_premium ? data.subscription : null;
   const isAdmin = data.tier === "admin";
   const showPromo = mode === "local" && !subscription && !isAdmin && plans.length > 0;
+  const t = useT();
 
   const buttonFor = (plan) => {
-    if (isAdmin) return { label: "Included for admins", disabled: true, icon: <ShieldIcon size={14} /> };
+    if (isAdmin) return { label: t("Included for admins"), disabled: true, icon: <ShieldIcon size={14} /> };
     if (subscription) {
-      if (plan.id === subscription.plan_id) return { label: "Current plan", disabled: true, icon: <CheckIcon size={14} /> };
-      if (mode === "disabled") return { label: "Switch to this plan", disabled: true, icon: <RefreshIcon size={14} /> };
-      if (busy === `switch:${plan.id}`) return { label: "Switching…", disabled: true, icon: <SpinnerIcon size={14} /> };
+      if (plan.id === subscription.plan_id) return { label: t("Current plan"), disabled: true, icon: <CheckIcon size={14} /> };
+      if (mode === "disabled") return { label: t("Switch to this plan"), disabled: true, icon: <RefreshIcon size={14} /> };
+      if (busy === `switch:${plan.id}`) return { label: t("Switching…"), disabled: true, icon: <SpinnerIcon size={14} /> };
       return {
-        label: "Switch to this plan",
+        label: t("Switch to this plan"),
         disabled: Boolean(busy) || Boolean(switchTarget),
         icon: mode === "external" ? <ExternalLinkIcon size={14} /> : <RefreshIcon size={14} />,
       };
     }
-    if (mode === "disabled") return { label: "Subscribe", disabled: true, icon: <CreditCardIcon size={14} /> };
-    if (busy === plan.id) return { label: "Opening checkout…", disabled: true, icon: <SpinnerIcon size={14} /> };
+    if (mode === "disabled") return { label: t("Subscribe"), disabled: true, icon: <CreditCardIcon size={14} /> };
+    if (busy === plan.id) return { label: t("Opening checkout…"), disabled: true, icon: <SpinnerIcon size={14} /> };
     return {
-      label: "Subscribe",
+      label: t("Subscribe"),
       disabled: Boolean(busy),
       icon: mode === "external" ? <ExternalLinkIcon size={14} /> : <CreditCardIcon size={14} />,
     };
@@ -597,16 +639,16 @@ function PlansSection({
             <LayersIcon size={16} />
           </span>
         }
-        title={<span id="plans-title">Plans</span>}
+        title={<span id="plans-title">{t("Plans")}</span>}
         subtitle={
           mode === "external"
-            ? "Payments open on the website in your browser."
-            : "Secure payment by Stripe. Cancel any time from the customer portal."
+            ? t("Payments open on the website in your browser.")
+            : t("Secure payment by Stripe. Cancel any time from the customer portal.")
         }
         right={
           showPromo && !promoOpen ? (
             <button type="button" className="btn-ghost btn-sm" onClick={() => setPromoOpen(true)}>
-              <TagIcon size={13} /> Have a promo code?
+              <TagIcon size={13} /> {t("Have a promo code?")}
             </button>
           ) : null
         }
@@ -615,14 +657,15 @@ function PlansSection({
         {showPromo && promoOpen && (
           <div className="max-w-sm animate-fade-up">
             <label htmlFor="promo-code" className="mb-1.5 block text-[12.5px] font-medium text-muted">
-              Promo code
+              {t("Promo code")}
             </label>
             <input
               id="promo-code"
+              dir="ltr"
               className="field font-mono uppercase tracking-wider"
               value={promo}
               onChange={(event) => setPromo(event.target.value.toUpperCase().replace(/\s+/g, ""))}
-              placeholder="e.g. WELCOME20"
+              placeholder={t("e.g. {code}", { code: "WELCOME20" })}
               autoComplete="off"
               spellCheck={false}
               maxLength={40}
@@ -630,12 +673,12 @@ function PlansSection({
               aria-describedby="promo-code-hint"
             />
             <p id="promo-code-hint" className={`mt-1.5 text-xs ${promoError ? "text-rose-300" : "text-faint"}`}>
-              {promoError || "Applied when you choose a plan below."}
+              {promoError ? t(promoError) : t("Applied when you choose a plan below.")}
             </p>
           </div>
         )}
 
-        {actionError && <Alert tone="error">{actionError}</Alert>}
+        {actionError && <Alert tone="error">{t(actionError)}</Alert>}
         {switchNotice && (
           <Alert tone="success" role="status">
             {switchNotice}
@@ -645,27 +688,31 @@ function PlansSection({
           <Alert tone="warning">
             <p>
               <strong className="font-semibold">
-                Switch to {switchTarget.name} for {formatPlanPrice(switchTarget)}?
+                {t("Switch to {plan} for {price}?", { plan: switchTarget.name, price: formatPlanPrice(switchTarget) })}
               </strong>{" "}
-              You're currently on {subscription.plan_name || "your plan"} ({formatMoney(subscription.amount, subscription.currency)} /{" "}
-              {formatInterval(subscription.interval, subscription.interval_count)}). Stripe prorates the change — the unused part of your current period
-              is credited and the difference appears on your next invoice. Your license key stays the same.
+              {t("You're currently on {plan} ({price}).", {
+                plan: subscription.plan_name || t("your plan"),
+                price: `${formatMoney(subscription.amount, subscription.currency)} / ${formatInterval(subscription.interval, subscription.interval_count)}`,
+              })}{" "}
+              {t(
+                "Stripe prorates the change — the unused part of your current period is credited and the difference appears on your next invoice. Your license key stays the same."
+              )}
             </p>
             <div className="mt-2.5 flex flex-wrap gap-2">
               <button type="button" className="btn-accent btn-sm" onClick={onConfirmSwitch} disabled={busy === `switch:${switchTarget.id}`}>
                 {busy === `switch:${switchTarget.id}` ? <SpinnerIcon size={13} /> : <RefreshIcon size={13} />}
-                Yes, switch plan
+                {t("Yes, switch plan")}
               </button>
               <button type="button" className="btn-ghost btn-sm" onClick={onCancelSwitch} disabled={busy === `switch:${switchTarget.id}`}>
-                Cancel
+                {t("Cancel")}
               </button>
             </div>
           </Alert>
         )}
 
         {plans.length === 0 ? (
-          <EmptyState icon={<LayersIcon size={20} />} title="No plans available yet">
-            Plans will appear here once your admin publishes them.
+          <EmptyState icon={<LayersIcon size={20} />} title={t("No plans available yet")}>
+            {t("Plans will appear here once your admin publishes them.")}
           </EmptyState>
         ) : (
           <div className="grid gap-5 pt-1 sm:grid-cols-2 xl:grid-cols-3">
@@ -679,18 +726,18 @@ function PlansSection({
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-raised/40 px-4 py-3">
             <p className="text-[12.5px] text-muted">
               {mode === "external"
-                ? "Switch plans, change your card or cancel on the website."
-                : "Need to change your card, download invoices or cancel? Do it in the Stripe customer portal."}
+                ? t("Switch plans, change your card or cancel on the website.")
+                : t("Need to change your card, download invoices or cancel? Do it in the Stripe customer portal.")}
             </p>
             <button type="button" className="btn-ghost btn-sm" onClick={onManage} disabled={busy === "portal" || mode === "disabled"}>
               {busy === "portal" ? <SpinnerIcon size={13} /> : mode === "external" ? <ExternalLinkIcon size={13} /> : <CreditCardIcon size={13} />}
-              Manage subscription
+              {t("Manage subscription")}
             </button>
           </div>
         )}
         {!subscription && data.is_premium && data.premium_source === "complimentary" && plans.length > 0 && (
           <p className="text-[12.5px] text-faint">
-            You already have complimentary Premium. Subscribing now keeps Premium going after it ends.
+            {t("You already have complimentary Premium. Subscribing now keeps Premium going after it ends.")}
           </p>
         )}
       </div>
@@ -703,27 +750,29 @@ function PlansSection({
 /* ------------------------------------------------------------------ */
 
 function Included({ yes, label }) {
+  const t = useT();
   return yes ? (
     <span className="inline-flex items-center gap-1.5 text-emerald-300">
       <CheckIcon size={14} />
-      <span className="sr-only">Included</span>
+      <span className="sr-only">{t("Included")}</span>
       {label && <span className="text-[12.5px] text-muted">{label}</span>}
     </span>
   ) : (
     <span className="inline-flex items-center gap-1.5 text-faint">
       <LockIcon size={13} />
-      <span className="text-[12.5px]">Premium only</span>
+      <span className="text-[12.5px]">{t("Premium only")}</span>
     </span>
   );
 }
 
 function ComparisonTable({ data }) {
+  const t = useT();
   const freeLimit = Number(data.free_uses?.limit ?? data.free_uses?.total) || 0;
   const currentIsFree = data.tier === "free" && !data.is_premium;
   const head = (label, current) => (
     <span className="inline-flex items-center gap-1.5">
       {label}
-      {current && <span className="rounded-full bg-accent/20 px-1.5 py-0.5 text-[9.5px] font-bold normal-case tracking-normal text-accent-soft">You</span>}
+      {current && <span className="rounded-full bg-accent/20 px-1.5 py-0.5 text-[9.5px] font-bold normal-case tracking-normal text-accent-soft">{t("You")}</span>}
     </span>
   );
   return (
@@ -734,36 +783,36 @@ function ComparisonTable({ data }) {
             <SparklesIcon size={16} />
           </span>
         }
-        title={<span id="compare-title">Free vs Premium</span>}
-        subtitle="Everything included in each plan."
+        title={<span id="compare-title">{t("Free vs Premium")}</span>}
+        subtitle={t("Everything included in each plan.")}
       />
       <div className="overflow-x-auto">
         <table className="data-table w-full min-w-[420px]">
-          <caption className="sr-only">Feature comparison between the Free and Premium plans</caption>
+          <caption className="sr-only">{t("Feature comparison between the Free and Premium plans")}</caption>
           <thead>
             <tr>
-              <th scope="col">Feature</th>
+              <th scope="col">{t("Feature")}</th>
               <th scope="col" className="w-[28%]">
-                {head("Free", currentIsFree)}
+                {head(t("Free"), currentIsFree)}
               </th>
               <th scope="col" className="w-[28%]">
-                {head("Premium", data.is_premium)}
+                {head(t("Premium"), data.is_premium)}
               </th>
             </tr>
           </thead>
           <tbody>
             <tr>
-              <th scope="row" className="px-4 py-3 text-left font-medium text-ink">
-                Backup &amp; restore operations
+              <th scope="row" className="px-4 py-3 text-start font-medium text-ink">
+                {t("Backup & restore operations")}
               </th>
               <td className="text-[12.5px] text-muted">{freeOperations(freeLimit)}</td>
-              <td className="text-[12.5px] font-semibold text-emerald-300">Unlimited</td>
+              <td className="text-[12.5px] font-semibold text-emerald-300">{t("Unlimited")}</td>
             </tr>
             {(data.features ?? []).map((feature) => (
               <tr key={feature.key}>
-                <th scope="row" className="px-4 py-3 text-left font-normal">
-                  <span className="block font-medium text-ink">{feature.label}</span>
-                  {feature.description && <span className="mt-0.5 block text-[11.5px] text-faint">{feature.description}</span>}
+                <th scope="row" className="px-4 py-3 text-start font-normal">
+                  <span className="block font-medium text-ink">{t(feature.label)}</span>
+                  {feature.description && <span className="mt-0.5 block text-[11.5px] text-faint">{t(feature.description)}</span>}
                 </th>
                 <td>
                   <Included yes={feature.tier === "free"} />
@@ -789,12 +838,15 @@ function DesktopSection({ data }) {
   const locked = feature ? !feature.available : false;
   const freeLimit = Number(data.free_uses?.limit ?? data.free_uses?.total) || 0;
   const inDesktop = isDesktopApp();
+  const t = useT();
   const steps = [
-    "Download and install the desktop app (Windows).",
+    t("Download and install the desktop app (Windows)."),
     locked
-      ? "Sign in with this account and enter your license key from the section above."
-      : `Sign in with this account and enter your license key from the section above — or start the free plan (${freeOperations(freeLimit)}).`,
-    "Restore TO localhost now works — same account and history as here.",
+      ? t("Sign in with this account and enter your license key from the section above.")
+      : t("Sign in with this account and enter your license key from the section above — or start the free plan ({operations}).", {
+          operations: freeOperations(freeLimit),
+        }),
+    t("Restore TO localhost now works — same account and history as here."),
   ];
 
   return (
@@ -807,21 +859,27 @@ function DesktopSection({ data }) {
         }
         title={
           <span id="desktop-title" className="inline-flex items-center gap-2">
-            Desktop app
+            {t("Desktop app")}
             {locked && (
               <span className="inline-flex items-center gap-1 rounded-full bg-raised px-2 py-0.5 text-[10.5px] font-semibold text-faint ring-1 ring-inset ring-line-strong">
-                <LockIcon size={10} /> Premium
+                <LockIcon size={10} /> {t("Premium")}
               </span>
             )}
           </span>
         }
-        subtitle="Restore straight into the PostgreSQL on your own computer (localhost)."
+        subtitle={t("Restore straight into the PostgreSQL on your own computer (localhost).")}
       />
       <div className="space-y-4 px-5 py-5">
         <p className="text-[13px] leading-relaxed text-muted">
-          This website runs in the cloud, so it can't reach a database on your machine. The desktop app is the same app — same login and history
-          — running locally. Sign in on the desktop app and enter this <strong className="text-ink">license key</strong>
-          {locked ? "." : <> (or start the free plan).</>}
+          {t(
+            "This website runs in the cloud, so it can't reach a database on your machine. The desktop app is the same app — same login and history — running locally."
+          )}{" "}
+          {renderSlots(
+            locked
+              ? t("Sign in on the desktop app and enter this {licenseKey}.")
+              : t("Sign in on the desktop app and enter this {licenseKey} (or start the free plan)."),
+            { licenseKey: <strong className="text-ink">{t("license key")}</strong> }
+          )}
         </p>
 
         <ol className="space-y-2">
@@ -838,19 +896,19 @@ function DesktopSection({ data }) {
         {locked && (
           <div className="space-y-3">
             <p className="flex items-center gap-2 rounded-xl border border-line bg-field/40 px-3.5 py-3 text-[12.5px] text-faint">
-              <LockIcon size={14} /> The desktop app is part of Premium — your license key unlocks it.
+              <LockIcon size={14} /> {t("The desktop app is part of Premium — your license key unlocks it.")}
             </p>
-            <UpgradeCard reason="feature" featureLabel={feature?.label || "The desktop app"} compact />
+            <UpgradeCard reason="feature" featureLabel={feature?.label || t("The desktop app")} compact />
           </div>
         )}
 
         <div className="border-t border-line pt-4">
           {inDesktop ? (
             <p className="flex items-center gap-2 text-[12.5px] text-emerald-300">
-              <CheckIcon size={14} /> You're using the desktop app right now.
+              <CheckIcon size={14} /> {t("You're using the desktop app right now.")}
             </p>
           ) : (
-            <DesktopDownloadButton variant="primary" label="Download desktop app" />
+            <DesktopDownloadButton variant="primary" label={t("Download desktop app")} />
           )}
         </div>
       </div>
@@ -863,6 +921,7 @@ function DesktopSection({ data }) {
 /* ------------------------------------------------------------------ */
 
 function PaymentHistory({ reloadKey }) {
+  const t = useT();
   const [payments, setPayments] = useState(null);
   const [error, setError] = useState(null);
 
@@ -889,30 +948,30 @@ function PaymentHistory({ reloadKey }) {
             <ReceiptIcon size={16} />
           </span>
         }
-        title={<span id="payments-title">Payment history</span>}
-        subtitle="Every charge for your subscription, with Stripe invoices."
+        title={<span id="payments-title">{t("Payment history")}</span>}
+        subtitle={t("Every charge for your subscription, with Stripe invoices.")}
       />
       {error && (
         <div className="px-5 pt-4">
-          <Alert tone="error">{error}</Alert>
+          <Alert tone="error">{t(error)}</Alert>
         </div>
       )}
       {payments && payments.length === 0 && !error ? (
-        <EmptyState icon={<ReceiptIcon size={20} />} title="No payments yet">
-          When you subscribe, your payments and invoices show up here.
+        <EmptyState icon={<ReceiptIcon size={20} />} title={t("No payments yet")}>
+          {t("When you subscribe, your payments and invoices show up here.")}
         </EmptyState>
       ) : (
         <div className="overflow-x-auto">
           <table className="data-table w-full min-w-[640px]">
-            <caption className="sr-only">Your payments</caption>
+            <caption className="sr-only">{t("Your payments")}</caption>
             <thead>
               <tr>
-                <th scope="col">Date</th>
-                <th scope="col">Description</th>
-                <th scope="col">Amount</th>
-                <th scope="col">Status</th>
+                <th scope="col">{t("Date")}</th>
+                <th scope="col">{t("Description")}</th>
+                <th scope="col">{t("Amount")}</th>
+                <th scope="col">{t("Status")}</th>
                 <th scope="col">
-                  <span className="sr-only">Invoice</span>
+                  <span className="sr-only">{t("Invoice")}</span>
                 </th>
               </tr>
             </thead>
@@ -925,25 +984,30 @@ function PaymentHistory({ reloadKey }) {
                   const period =
                     payment.period_start && payment.period_end ? `${formatDate(payment.period_start)} – ${formatDate(payment.period_end)}` : null;
                   return (
-                    <tr key={payment.id} className="hover:bg-white/[0.02]">
+                    <tr key={payment.id} className="hover:bg-tint/[0.02]">
                       <td className="whitespace-nowrap text-muted">{formatDate(payment.paid_at || payment.created_at)}</td>
                       <td>
-                        <span className="block text-ink">{payment.description || "Subscription payment"}</span>
+                        <span className="block text-ink">{payment.description || t("Subscription payment")}</span>
                         {period && <span className="block text-[11.5px] text-faint">{period}</span>}
                       </td>
                       <td className="whitespace-nowrap">
                         <span className="block font-semibold tabular-nums text-ink">{formatMoney(payment.amount, payment.currency)}</span>
                         {discount > 0 && (
-                          <span className="block text-[11.5px] text-emerald-300">−{formatMoney(discount, payment.currency)} discount</span>
+                          <span className="block text-[11.5px] text-emerald-300">
+                            {t("−{amount} discount", { amount: formatMoney(discount, payment.currency) })}
+                          </span>
                         )}
                       </td>
                       <td>
-                        <StatusPill status={payment.status === "paid" ? "COMPLETED" : "FAILED"} label={payment.status === "paid" ? "Paid" : "Failed"} />
+                        <StatusPill
+                          status={payment.status === "paid" ? "COMPLETED" : "FAILED"}
+                          label={payment.status === "paid" ? t("Paid") : t("Failed")}
+                        />
                         {payment.status !== "paid" && payment.failure_message && (
                           <span className="mt-1 block max-w-[220px] text-[11.5px] text-rose-300/90">{payment.failure_message}</span>
                         )}
                       </td>
-                      <td className="text-right">
+                      <td className="text-end">
                         {payment.invoice_url && (
                           <a
                             href={payment.invoice_url}
@@ -951,8 +1015,8 @@ function PaymentHistory({ reloadKey }) {
                             rel="noopener noreferrer"
                             className="inline-flex items-center gap-1.5 whitespace-nowrap text-[12.5px] font-medium text-accent-soft hover:text-violet-200 hover:underline"
                           >
-                            Invoice <ExternalLinkIcon size={12} />
-                            <span className="sr-only">(opens in a new tab)</span>
+                            {t("Invoice")} <ExternalLinkIcon size={12} />
+                            <span className="sr-only">{t("(opens in a new tab)")}</span>
                           </a>
                         )}
                       </td>
@@ -973,11 +1037,14 @@ function PaymentHistory({ reloadKey }) {
 /* ------------------------------------------------------------------ */
 
 function PaymentModeNotice({ data, mode }) {
+  const t = useT();
   if (data.tier === "admin") return null;
   if (mode === "local") {
     // Desktop app: everything works here; only Stripe's secure pages open in the browser.
     return data.billing?.in_desktop_app && !data.is_premium ? (
-      <Alert tone="info">Subscribing opens Stripe's secure payment page in your browser. This window updates by itself when the payment is done.</Alert>
+      <Alert tone="info">
+        {t("Subscribing opens Stripe's secure payment page in your browser. This window updates by itself when the payment is done.")}
+      </Alert>
     ) : null;
   }
   if (mode === "external") {
@@ -989,16 +1056,23 @@ function PaymentModeNotice({ data, mode }) {
     }
     return (
       <Alert tone="info">
-        Payments open on the website — subscribing or managing your plan opens <strong className="font-semibold">{host}</strong> in your browser.
+        {renderSlots(t("Payments open on the website — subscribing or managing your plan opens {host} in your browser."), {
+          host: (
+            <strong dir="ltr" className="font-semibold">
+              {host}
+            </strong>
+          ),
+        })}
       </Alert>
     );
   }
-  return <Alert tone="warning">Payments are not set up yet. Please contact your admin.</Alert>;
+  return <Alert tone="warning">{t("Payments are not set up yet. Please contact your admin.")}</Alert>;
 }
 
 function PageSkeleton() {
+  const t = useT();
   return (
-    <div className="space-y-6" aria-busy="true" aria-label="Loading billing">
+    <div className="space-y-6" aria-busy="true" aria-label={t("Loading billing")}>
       {[140, 320, 220].map((height) => (
         <div key={height} className="panel p-5">
           <div className="skeleton h-4 w-40" />
@@ -1011,6 +1085,7 @@ function PageSkeleton() {
 }
 
 function BillingWorkspace() {
+  const t = useT();
   const { data, loading, error, refresh } = useBilling();
   const location = useLocation();
   const [paymentsKey, setPaymentsKey] = useState(0);
@@ -1046,7 +1121,9 @@ function BillingWorkspace() {
         setDesktopCheckout(null);
         await Promise.resolve(refresh()).catch(() => undefined);
         bumpPayments();
-        setSwitchNotice(`Payment received — welcome to Premium (${desktopCheckout.plan.name})! This computer is activated.`);
+        setSwitchNotice(
+          translate("Payment received — welcome to Premium ({plan})! This computer is activated.", { plan: desktopCheckout.plan.name })
+        );
         return;
       } catch (err) {
         if (stopped) return;
@@ -1098,12 +1175,12 @@ function BillingWorkspace() {
       setBusy(null);
       if (err.code === "INVALID_PROMOTION") {
         setPromoOpen(true);
-        setPromoError(err.message || "That promo code isn't valid.");
+        setPromoError(err.message || t("That promo code isn't valid."));
       } else if (err.code === "ALREADY_SUBSCRIBED") {
-        setActionError(err.message || "You already have an active subscription.");
+        setActionError(err.message || t("You already have an active subscription."));
         refresh().catch(() => undefined);
       } else if (err.code === "PAYMENTS_NOT_CONFIGURED") {
-        setActionError("Payments are not set up yet. Please contact your admin.");
+        setActionError(t("Payments are not set up yet. Please contact your admin."));
       } else {
         setActionError(err.message);
       }
@@ -1136,7 +1213,9 @@ function BillingWorkspace() {
       setSwitchTarget(null);
       await Promise.resolve(refresh()).catch(() => undefined);
       bumpPayments();
-      setSwitchNotice(`You're now on ${plan.name} (${formatPlanPrice(plan)}). The prorated difference appears on your next invoice.`);
+      setSwitchNotice(
+        t("You're now on {plan} ({price}). The prorated difference appears on your next invoice.", { plan: plan.name, price: formatPlanPrice(plan) })
+      );
     } catch (err) {
       setSwitchTarget(null);
       setActionError(err.message);
@@ -1181,13 +1260,13 @@ function BillingWorkspace() {
       if (data.billing?.in_desktop_app) {
         window.open(url, "_blank"); // opens in the browser; changes show here when you come back
         setBusy(null);
-        setSwitchNotice("Stripe's customer portal opened in your browser. Changes appear here when you come back to the app.");
+        setSwitchNotice(t("Stripe's customer portal opened in your browser. Changes appear here when you come back to the app."));
         return;
       }
       window.location.assign(url); // Stripe customer portal
     } catch (err) {
       setBusy(null);
-      setPortalError(err.status === 404 ? "There is no subscription to manage yet." : err.message);
+      setPortalError(err.status === 404 ? t("There is no subscription to manage yet.") : err.message);
     }
   };
 
@@ -1209,7 +1288,10 @@ function BillingWorkspace() {
   const license = data ? <LicenseSection data={data} mode={mode} refresh={refresh} onGetPremium={goToPlans} /> : null;
 
   return (
-    <AppLayout title="Plans & billing" subtitle="Your plan, free operations, license key, payments and the desktop app — all in one place.">
+    <AppLayout
+      title={t("Plans & billing")}
+      subtitle={t("Your plan, free operations, license key, payments and the desktop app — all in one place.")}
+    >
       <div className="space-y-6">
         <CheckoutNotice state={checkout.state} onRetry={checkout.retry} onDismiss={checkout.dismiss} />
 
@@ -1217,9 +1299,9 @@ function BillingWorkspace() {
           error && !loading ? (
             <Alert tone="error">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <span>Couldn't load your plan: {error.message}</span>
+                <span>{t("Couldn't load your plan: {message}", { message: t(error.message) })}</span>
                 <button type="button" className="btn-ghost btn-sm" onClick={retryLoad} disabled={retrying}>
-                  {retrying ? <SpinnerIcon size={13} /> : <RefreshIcon size={13} />} Try again
+                  {retrying ? <SpinnerIcon size={13} /> : <RefreshIcon size={13} />} {t("Try again")}
                 </button>
               </div>
             </Alert>
@@ -1229,7 +1311,7 @@ function BillingWorkspace() {
         ) : (
           <>
             <PaymentModeNotice data={data} mode={mode} />
-            {portalError && <Alert tone="error">{portalError}</Alert>}
+            {portalError && <Alert tone="error">{t(portalError)}</Alert>}
             <CurrentPlanCard
               data={data}
               mode={mode}
@@ -1246,18 +1328,20 @@ function BillingWorkspace() {
             {desktopCheckout && (
               <Alert tone="info" role="status">
                 <p className="flex items-center gap-2 font-semibold text-ink">
-                  <LoadingDots /> Finish the payment in your browser
+                  <LoadingDots /> {t("Finish the payment in your browser")}
                 </p>
                 <p className="mt-1 text-muted">
-                  Stripe's secure payment page opened in your browser for <strong className="text-ink">{desktopCheckout.plan.name}</strong>. Keep this
-                  window open — it updates by itself as soon as the payment is done.
+                  {renderSlots(t("Stripe's secure payment page opened in your browser for {plan}."), {
+                    plan: <strong className="text-ink">{desktopCheckout.plan.name}</strong>,
+                  })}{" "}
+                  {t("Keep this window open — it updates by itself as soon as the payment is done.")}
                 </p>
                 <div className="mt-2 flex flex-wrap gap-2">
                   <button type="button" className="btn-ghost btn-sm" onClick={() => window.open(desktopCheckout.url, "_blank")}>
-                    Open the payment page again
+                    {t("Open the payment page again")}
                   </button>
                   <button type="button" className="btn-ghost btn-sm" onClick={() => setDesktopCheckout(null)}>
-                    Stop waiting
+                    {t("Stop waiting")}
                   </button>
                 </div>
               </Alert>

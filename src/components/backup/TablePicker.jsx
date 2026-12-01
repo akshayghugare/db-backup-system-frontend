@@ -1,8 +1,22 @@
-import { useMemo, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 
 import { formatBytes, formatNumber, tableId } from "../../utils/format.js";
 import { CheckIcon, GridIcon, LayersIcon, RefreshIcon, SearchIcon, SpinnerIcon, TableIcon } from "../Icons.jsx";
 import { SectionHeader } from "../ui.jsx";
+import { useT } from "../../i18n/I18nContext.jsx";
+
+/** Renders a translated sentence whose {slot} placeholders are replaced by React nodes. */
+const withSlots = (text, slots) =>
+  String(text)
+    .split(/\{(\w+)\}/)
+    .map((part, index) => (index % 2 === 1 ? <Fragment key={index}>{slots[part] ?? `{${part}}`}</Fragment> : part));
+
+/** Translates a frontend validation message such as "Backup FROM: enter the host". */
+const localizeProblem = (t, text) => {
+  if (!text) return text;
+  const match = /^(Backup FROM|Restore TO): ([\s\S]+)$/.exec(text);
+  return match ? `${t(match[1])}: ${t(match[2])}` : t(text);
+};
 
 export const requiredParents = (tables, selected) => {
   const byId = new Map(tables.map((table) => [tableId(table), table]));
@@ -64,6 +78,7 @@ export default function TablePicker({
   disabled,
   sourceProblem,
 }) {
+  const t = useT();
   const [query, setQuery] = useState("");
   const tables = tablesState.data?.tables ?? [];
 
@@ -108,13 +123,15 @@ export default function TablePicker({
   const done = mode === "FULL" || selected.size > 0;
 
   return (
-    <section className="panel animate-fade-up overflow-hidden" aria-label="Choose what to copy">
+    <section className="panel animate-fade-up overflow-hidden" aria-label={t("Choose what to copy")}>
       <div className="h-1 bg-linear-to-r from-purple-500 via-violet-400 to-purple-500" />
       <SectionHeader
         step="3"
         done={done}
-        title="Tables — choose what to copy"
-        subtitle="Copy every table, or pick only the tables whose data you need. Leaving out very large tables (logs, history) makes the copy much faster."
+        title={t("Tables — choose what to copy")}
+        subtitle={t(
+          "Copy every table, or pick only the tables whose data you need. Leaving out very large tables (logs, history) makes the copy much faster.",
+        )}
       />
       <div className="space-y-4 p-5">
         <div className="grid gap-3 sm:grid-cols-2">
@@ -123,16 +140,16 @@ export default function TablePicker({
             onSelect={() => onModeChange("FULL")}
             disabled={disabled}
             icon={<LayersIcon size={18} />}
-            title="All tables (full copy)"
-            description="Structure and every row of every table."
+            title={t("All tables (full copy)")}
+            description={t("Structure and every row of every table.")}
           />
           <ModeOption
             checked={mode === "SELECTED"}
             onSelect={() => onModeChange("SELECTED")}
             disabled={disabled}
             icon={<GridIcon size={18} />}
-            title="Only selected tables"
-            description="Full structure is created; only the tables you pick get their rows. Referenced tables are added automatically."
+            title={t("Only selected tables")}
+            description={t("Full structure is created; only the tables you pick get their rows. Referenced tables are added automatically.")}
           />
         </div>
 
@@ -146,15 +163,21 @@ export default function TablePicker({
                 disabled={disabled || tablesState.loading || Boolean(sourceProblem)}
               >
                 {tablesState.loading ? <SpinnerIcon /> : tablesState.data ? <RefreshIcon /> : <TableIcon />}
-                {tablesState.loading ? "Loading tables…" : tablesState.data ? "Reload tables" : "Load tables from Backup FROM"}
+                {tablesState.loading ? t("Loading tables…") : tablesState.data ? t("Reload tables") : t("Load tables from Backup FROM")}
               </button>
-              {sourceProblem && !tablesState.data && <span className="text-xs text-faint">Fill in Backup FROM first ({sourceProblem}).</span>}
+              {sourceProblem && !tablesState.data && (
+                <span className="text-xs text-faint">{t("Fill in Backup FROM first ({problem}).", { problem: localizeProblem(t, sourceProblem) })}</span>
+              )}
               {tablesState.data && (
                 <span className="flex flex-wrap gap-1.5 text-[11.5px]">
                   <span className="rounded-md bg-raised px-2 py-1 text-muted">
-                    <strong className="text-ink">{formatNumber(tablesState.data.total_tables)}</strong> tables in “{tablesState.data.database}”
+                    {withSlots(t("{count} tables in “{database}”", { database: tablesState.data.database }), {
+                      count: <strong className="text-ink">{formatNumber(tablesState.data.total_tables)}</strong>,
+                    })}
                   </span>
-                  <span className="rounded-md bg-raised px-2 py-1 text-muted">~{formatNumber(tablesState.data.estimated_rows)} rows</span>
+                  <span className="rounded-md bg-raised px-2 py-1 text-muted">
+                    {t("~{count} rows", { count: formatNumber(tablesState.data.estimated_rows) })}
+                  </span>
                   <span className="rounded-md bg-raised px-2 py-1 text-muted">{formatBytes(tablesState.data.total_bytes)}</span>
                 </span>
               )}
@@ -177,21 +200,21 @@ export default function TablePicker({
               <>
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="relative block w-full max-w-xs">
-                    <SearchIcon className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-faint" />
+                    <SearchIcon className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-faint" />
                     <input
                       type="search"
                       value={query}
                       onChange={(e) => setQuery(e.target.value)}
-                      placeholder="Search tables…"
-                      className="field h-9 pl-9"
+                      placeholder={t("Search tables…")}
+                      className="field h-9 ps-9"
                       disabled={disabled}
                     />
                   </span>
                   <button type="button" className="btn-ghost btn-sm" onClick={() => setFiltered(true)} disabled={disabled}>
-                    Select {query ? "shown" : "all"}
+                    {query ? t("Select shown") : t("Select all")}
                   </button>
                   <button type="button" className="btn-ghost btn-sm" onClick={() => setFiltered(false)} disabled={disabled}>
-                    Clear {query ? "shown" : "all"}
+                    {query ? t("Clear shown") : t("Clear all")}
                   </button>
                 </div>
 
@@ -200,9 +223,9 @@ export default function TablePicker({
                     <thead className="sticky top-0 z-10 backdrop-blur">
                       <tr>
                         <th className="w-10" />
-                        <th>Table</th>
-                        <th className="text-right">Rows (est.)</th>
-                        <th className="w-44 text-right">Size</th>
+                        <th>{t("Table")}</th>
+                        <th className="text-end">{t("Rows (est.)")}</th>
+                        <th className="w-44 text-end">{t("Size")}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -225,7 +248,7 @@ export default function TablePicker({
                                 onChange={() => toggle(id)}
                                 onClick={(e) => e.stopPropagation()}
                                 className="h-4 w-4"
-                                aria-label={`Copy data of ${table.schema}.${table.name}`}
+                                aria-label={t("Copy data of {table}", { table: `${table.schema}.${table.name}` })}
                               />
                             </td>
                             <td className="py-2.5">
@@ -234,12 +257,12 @@ export default function TablePicker({
                                 <span className="font-medium">{table.name}</span>
                               </span>
                               {neededBy && !isSelected && (
-                                <span className="ml-2 inline-flex rounded-md bg-fuchsia-500/10 px-1.5 py-0.5 text-[10.5px] font-medium text-fuchsia-300 ring-1 ring-inset ring-fuchsia-400/30">
-                                  required by {neededBy}
+                                <span className="ms-2 inline-flex rounded-md bg-fuchsia-500/10 px-1.5 py-0.5 text-[10.5px] font-medium text-fuchsia-300 ring-1 ring-inset ring-fuchsia-400/30">
+                                  {t("required by {table}", { table: neededBy })}
                                 </span>
                               )}
                             </td>
-                            <td className="py-2.5 text-right tabular-nums text-muted">{formatNumber(table.estimated_rows)}</td>
+                            <td className="py-2.5 text-end tabular-nums text-muted">{formatNumber(table.estimated_rows)}</td>
                             <td className="py-2.5">
                               <div className="flex items-center justify-end gap-2.5">
                                 <span className="hidden h-1.5 w-16 overflow-hidden rounded-full bg-raised sm:block">
@@ -248,7 +271,7 @@ export default function TablePicker({
                                     style={{ width: `${Math.max(3, ((Number(table.total_bytes) || 0) / largest) * 100)}%` }}
                                   />
                                 </span>
-                                <span className="w-16 text-right tabular-nums text-muted">{formatBytes(table.total_bytes)}</span>
+                                <span className="w-16 text-end tabular-nums text-muted">{formatBytes(table.total_bytes)}</span>
                               </div>
                             </td>
                           </tr>
@@ -257,7 +280,7 @@ export default function TablePicker({
                       {filtered.length === 0 && (
                         <tr>
                           <td colSpan={4} className="p-6 text-center text-faint">
-                            No tables match “{query}”.
+                            {t("No tables match “{query}”.", { query })}
                           </td>
                         </tr>
                       )}
@@ -266,18 +289,18 @@ export default function TablePicker({
                 </div>
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-xl border border-violet-500/25 bg-violet-500/[0.06] px-4 py-2.5 text-[12.5px] text-violet-100">
                   <span>
-                    <strong>{formatNumber(selected.size)}</strong> selected
+                    {withSlots(t("{count} selected"), { count: <strong>{formatNumber(selected.size)}</strong> })}
                     {required.size > 0 && (
                       <>
                         {" "}
-                        + <strong>{formatNumber(required.size)}</strong> required by relationships
+                        + {withSlots(t("{count} required by relationships"), { count: <strong>{formatNumber(required.size)}</strong> })}
                       </>
                     )}
                   </span>
                   <span className="text-violet-200/70">
-                    ~{formatNumber(totals.rows)} rows · {formatBytes(totals.bytes)} to copy
+                    {t("~{rows} rows · {size} to copy", { rows: formatNumber(totals.rows), size: formatBytes(totals.bytes) })}
                   </span>
-                  <span className="text-violet-200/50">All other tables are created empty.</span>
+                  <span className="text-violet-200/50">{t("All other tables are created empty.")}</span>
                 </div>
               </>
             )}

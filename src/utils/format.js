@@ -1,3 +1,5 @@
+import { translate } from "../i18n/I18nContext.jsx";
+
 export const RESTORE_HOSTS = ["localhost", "127.0.0.1"];
 const HOST_PATTERN = /^[A-Za-z0-9._:-]+$/;
 const NAME_PATTERN = /^[A-Za-z0-9_$-]+$/;
@@ -9,12 +11,12 @@ export const isRestoreHostAllowed = (host) => RESTORE_HOSTS.includes(host.trim()
 export const validateCredentials = (form, label) => {
   const host = form.DB_HOST.trim();
   const port = Number(form.DB_PORT);
-  if (!host) return `${label}: enter the host`;
-  if (!HOST_PATTERN.test(host)) return `${label}: host must be a host name or IP only — no postgres://, port or path`;
-  if (!Number.isInteger(port) || port < 1 || port > 65535) return `${label}: port must be a number from 1 to 65535`;
-  if (!form.DB_NAME.trim()) return `${label}: enter the database name`;
-  if (!NAME_PATTERN.test(form.DB_NAME.trim())) return `${label}: database name can only contain letters, digits, _, $ and -`;
-  if (!form.DB_USER.trim()) return `${label}: enter the user name`;
+  if (!host) return translate("{label}: enter the host", { label });
+  if (!HOST_PATTERN.test(host)) return translate("{label}: host must be a host name or IP only — no postgres://, port or path", { label });
+  if (!Number.isInteger(port) || port < 1 || port > 65535) return translate("{label}: port must be a number from 1 to 65535", { label });
+  if (!form.DB_NAME.trim()) return translate("{label}: enter the database name", { label });
+  if (!NAME_PATTERN.test(form.DB_NAME.trim())) return translate("{label}: database name can only contain letters, digits, _, $ and -", { label });
+  if (!form.DB_USER.trim()) return translate("{label}: enter the user name", { label });
   return null;
 };
 
@@ -47,10 +49,10 @@ export const parseConnectionUrl = (value) => {
 
 export const formatDuration = (ms) => {
   const seconds = Math.floor(Math.max(0, ms) / 1000);
-  if (seconds < 60) return `${seconds}s`;
+  if (seconds < 60) return translate("{seconds}s", { seconds });
   const minutes = Math.floor(seconds / 60);
-  if (minutes < 60) return `${minutes}m ${String(seconds % 60).padStart(2, "0")}s`;
-  return `${Math.floor(minutes / 60)}h ${String(minutes % 60).padStart(2, "0")}m`;
+  if (minutes < 60) return translate("{minutes}m {seconds}s", { minutes, seconds: String(seconds % 60).padStart(2, "0") });
+  return translate("{hours}h {minutes}m", { hours: Math.floor(minutes / 60), minutes: String(minutes % 60).padStart(2, "0") });
 };
 
 export const formatBytes = (bytes) => {

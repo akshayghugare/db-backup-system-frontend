@@ -7,6 +7,7 @@ import AuthLayout, { FormError } from "../components/AuthLayout.jsx";
 import { SpinnerIcon, UserIcon } from "../components/Icons.jsx";
 import { Alert, Field, PasswordInput } from "../components/ui.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
+import { useT } from "../i18n/I18nContext.jsx";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -21,6 +22,7 @@ const validate = ({ name, email, password, confirm }) => {
 
 export default function RegisterPage() {
   const { register } = useAuth();
+  const t = useT();
   const navigate = useNavigate();
   const [form, setForm] = useState({ name: "", email: "", password: "", confirm: "" });
   const [error, setError] = useState(null);
@@ -46,7 +48,7 @@ export default function RegisterPage() {
     event.preventDefault();
     const problem = validate(form);
     if (problem) {
-      setError(problem);
+      setError(t(problem));
       return;
     }
     setSubmitting(true);
@@ -55,54 +57,56 @@ export default function RegisterPage() {
       await register(form.name.trim(), form.email.trim(), form.password);
       navigate("/", { replace: true });
     } catch (err) {
-      setError(err.message);
+      setError(t(err.message));
       setSubmitting(false);
     }
   };
 
   return (
     <AuthLayout
-      title="Create an account"
+      title={t("Create an account")}
       subtitle={
         freeRuns ? (
           <>
-            Includes <strong className="text-ink">{freeRuns} free backup &amp; restore operation{Number(freeRuns) === 1 ? "" : "s"}</strong> — no card needed. Accounts are stored in this
-            tool's own local database.
+            {t("Includes")}{" "}
+            <strong className="text-ink">
+              {Number(freeRuns) === 1 ? t("1 free backup & restore operation") : t("{count} free backup & restore operations", { count: freeRuns })}
+            </strong>{" "}
+            — {t("no card needed. A new account is approved by an administrator.")}
           </>
         ) : (
-          "Accounts are stored in this tool's own local database."
+          t("A new account is approved by an administrator before you can run operations.")
         )
       }
       footer={
         <>
-          Already have an account?{" "}
+          {t("Already have an account?")}{" "}
           <Link to="/login" className="font-medium text-accent-soft hover:text-violet-200 hover:underline">
-            Sign in
+            {t("Sign in")}
           </Link>
         </>
       }
     >
       {!enabled ? (
         <Alert tone="warning">
-          Registration is turned off on this server. Ask whoever runs it for an account, or set ALLOW_REGISTRATION=true in
-          backend/.env.
+          {t("Registration is turned off on this server. Ask the administrator for an account.")}
         </Alert>
       ) : (
         <form onSubmit={submit} className="space-y-4" noValidate>
           <FormError message={error} />
-          <Field label="Name">
+          <Field label={t("Name")}>
             <input
               type="text"
               value={form.name}
               onChange={set("name")}
               autoComplete="name"
-              placeholder="Your name"
+              placeholder={t("Your name")}
               className="field"
               disabled={submitting}
               autoFocus
             />
           </Field>
-          <Field label="Email">
+          <Field label={t("Email")}>
             <input
               type="email"
               value={form.email}
@@ -111,17 +115,18 @@ export default function RegisterPage() {
               placeholder="you@example.com"
               className="field"
               disabled={submitting}
+              dir="ltr"
             />
           </Field>
-          <Field label="Password" hint="At least 8 characters, with a letter and a number.">
-            <PasswordInput value={form.password} onChange={set("password")} placeholder="Choose a password" disabled={submitting} />
+          <Field label={t("Password")} hint={t("At least 8 characters, with a letter and a number.")}>
+            <PasswordInput value={form.password} onChange={set("password")} placeholder={t("Choose a password")} disabled={submitting} />
           </Field>
-          <Field label="Confirm password">
-            <PasswordInput value={form.confirm} onChange={set("confirm")} placeholder="Type it again" disabled={submitting} />
+          <Field label={t("Confirm password")}>
+            <PasswordInput value={form.confirm} onChange={set("confirm")} placeholder={t("Type it again")} disabled={submitting} />
           </Field>
           <button type="submit" className="btn-accent mt-2 h-11 w-full" disabled={submitting}>
             {submitting ? <SpinnerIcon /> : <UserIcon />}
-            {submitting ? "Creating account…" : "Create account"}
+            {submitting ? t("Creating account…") : t("Create account")}
           </button>
         </form>
       )}

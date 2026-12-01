@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import { activateLicense, deactivateLicenseDevice, formatDate, getLicense, maskLicenseKey, regenerateLicense } from "../../api/billing.js";
 import { isDesktopApp } from "../../config/desktop.js";
+import { translate, useT } from "../../i18n/I18nContext.jsx";
 import {
   AlertIcon,
   CheckIcon,
@@ -28,15 +29,16 @@ const STATE_PILL = {
 const EMPTY_LICENSE = { state: "none", last4: null, device_limit: 2, activated_here: false, activations: [] };
 
 const activationErrorHint = (code) => {
-  if (code === "LICENSE_EXPIRED") return "Renew your subscription and the key works again.";
-  if (code === "LICENSE_DEVICE_LIMIT") return "Remove a computer below to free a slot, then try again.";
-  if (code === "LICENSE_DEVICE_UNKNOWN") return "Please update the desktop app to the newest version.";
+  if (code === "LICENSE_EXPIRED") return translate("Renew your subscription and the key works again.");
+  if (code === "LICENSE_DEVICE_LIMIT") return translate("Remove a computer below to free a slot, then try again.");
+  if (code === "LICENSE_DEVICE_UNKNOWN") return translate("Please update the desktop app to the newest version.");
   return null;
 };
 
 function DeviceRow({ activation, confirming, busy, onAskRemove, onCancel, onRemove }) {
+  const t = useT();
   const desktop = activation.platform === "desktop";
-  const name = activation.device_name || (desktop ? "Computer" : "Website");
+  const name = activation.device_name || (desktop ? t("Computer") : t("Website"));
   return (
     <li className="flex flex-wrap items-center gap-3 px-3.5 py-3">
       <span
@@ -50,33 +52,33 @@ function DeviceRow({ activation, confirming, busy, onAskRemove, onCancel, onRemo
         <span className="flex flex-wrap items-center gap-2 text-[13px] font-semibold text-ink">
           <span className="truncate">{name}</span>
           <span className="rounded-full bg-raised px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-faint ring-1 ring-inset ring-line-strong">
-            {desktop ? "Desktop" : "Web"}
+            {desktop ? t("Desktop") : t("Web")}
           </span>
           {activation.this_device && (
             <span className="rounded-full bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-emerald-300 ring-1 ring-inset ring-emerald-400/30">
-              This device
+              {t("This device")}
             </span>
           )}
         </span>
         <span className="mt-0.5 block text-[11.5px] text-faint">
-          {activation.activated_at ? `Activated ${formatDate(activation.activated_at)}` : "Activated"}
-          {activation.last_seen_at && ` · last seen ${formatDate(activation.last_seen_at)}`}
+          {activation.activated_at ? t("Activated {date}", { date: formatDate(activation.activated_at) }) : t("Activated")}
+          {activation.last_seen_at && ` · ${t("last seen {date}", { date: formatDate(activation.last_seen_at) })}`}
         </span>
       </span>
       {desktop &&
         (confirming ? (
           <span className="flex flex-wrap items-center gap-2">
-            <span className="text-[12px] text-amber-200">Remove this computer?</span>
+            <span className="text-[12px] text-amber-200">{t("Remove this computer?")}</span>
             <button type="button" className="btn-accent btn-sm" onClick={onRemove} disabled={busy}>
-              {busy ? <SpinnerIcon size={13} /> : <CheckIcon size={13} />} Remove
+              {busy ? <SpinnerIcon size={13} /> : <CheckIcon size={13} />} {t("Remove")}
             </button>
             <button type="button" className="btn-ghost btn-sm" onClick={onCancel} disabled={busy}>
-              Cancel
+              {t("Cancel")}
             </button>
           </span>
         ) : (
-          <button type="button" className="btn-ghost btn-sm" onClick={onAskRemove} aria-label={`Remove ${name}`}>
-            Remove
+          <button type="button" className="btn-ghost btn-sm" onClick={onAskRemove} aria-label={t("Remove {name}", { name })}>
+            {t("Remove")}
           </button>
         ))}
     </li>
@@ -88,6 +90,7 @@ function DeviceRow({ activation, confirming, busy, onAskRemove, onCancel, onRemo
  * onGetPremium: subscribe / renew (scrolls to plans, or opens the website inside the desktop app).
  */
 export default function LicenseSection({ data, mode, refresh, onGetPremium }) {
+  const t = useT();
   const summary = data.license ?? EMPTY_LICENSE;
   const [details, setDetails] = useState(null); // GET /api/license (has the full key)
   const [loadError, setLoadError] = useState(null);
@@ -159,7 +162,7 @@ export default function LicenseSection({ data, mode, refresh, onGetPremium }) {
       await activateLicense(key);
       await Promise.resolve(refresh()).catch(() => undefined);
       await loadDetails();
-      setNotice(isDesktopApp() ? "Your key is now active on this computer." : "Your key is now active on this website.");
+      setNotice(isDesktopApp() ? t("Your key is now active on this computer.") : t("Your key is now active on this website."));
     });
 
   const removeDevice = (activationId) =>
@@ -168,40 +171,47 @@ export default function LicenseSection({ data, mode, refresh, onGetPremium }) {
       setConfirm(null);
       if (next) setDetails(next);
       await Promise.resolve(refresh()).catch(() => undefined);
-      setNotice("Computer removed — that slot is free again.");
+      setNotice(t("Computer removed — that slot is free again."));
     });
 
   let body;
   if (license.state === "none") {
+    const [comesBefore, comesAfter = ""] = t("Your license key comes with {premium}.").split("{premium}");
     body = isAdmin ? (
-      <p className="text-[13px] leading-relaxed text-muted">Admins have every feature on every device — no license key needed.</p>
+      <p className="text-[13px] leading-relaxed text-muted">{t("Admins have every feature on every device — no license key needed.")}</p>
     ) : (
       <div className="space-y-3">
         <p className="text-[13px] leading-relaxed text-muted">
-          Your license key comes with <strong className="text-ink">Premium</strong>. Subscribe and it appears right here — this website is activated
-          automatically, and you enter the key in the desktop app on up to {limit} computer{limit === 1 ? "" : "s"}.
+          {comesBefore}
+          <strong className="text-ink">{t("Premium")}</strong>
+          {comesAfter}{" "}
+          {limit === 1
+            ? t("Subscribe and it appears right here — this website is activated automatically, and you enter the key in the desktop app on up to {limit} computer.", { limit })
+            : t("Subscribe and it appears right here — this website is activated automatically, and you enter the key in the desktop app on up to {limit} computers.", { limit })}
         </p>
         {data.is_premium && data.premium_source === "complimentary" && (
-          <p className="text-[12.5px] text-faint">Your complimentary Premium works without a key. A key comes with a paid subscription.</p>
+          <p className="text-[12.5px] text-faint">{t("Your complimentary Premium works without a key. A key comes with a paid subscription.")}</p>
         )}
         {mode !== "disabled" && (
           <button type="button" className="btn-accent btn-sm" onClick={onGetPremium}>
-            {external ? <ExternalLinkIcon size={13} /> : <CrownIcon size={13} />} Get Premium
+            {external ? <ExternalLinkIcon size={13} /> : <CrownIcon size={13} />} {t("Get Premium")}
           </button>
         )}
       </div>
     );
   } else {
+    const [validBefore, validAfter = ""] = t("Valid until {date}").split("{date}");
     body = (
       <div className="space-y-4">
         <div>
-          <p className="mb-1.5 text-[12.5px] font-medium text-muted">{freshKey ? "Your new license key" : "Your license key"}</p>
+          <p className="mb-1.5 text-[12.5px] font-medium text-muted">{freshKey ? t("Your new license key") : t("Your license key")}</p>
           <div className="flex flex-wrap items-center gap-2">
             <code
               className={`min-w-0 flex-1 select-all break-all rounded-lg border px-3 py-2.5 font-mono text-[14px] font-semibold tracking-wider ${
                 license.state === "revoked" ? "border-line bg-field/60 text-faint line-through" : freshKey ? "border-emerald-500/40 bg-field text-ink" : "border-line-strong bg-field text-ink"
               }`}
-              aria-label="License key"
+              aria-label={t("License key")}
+              dir="ltr"
             >
               {key && reveal ? key : maskLicenseKey(key, license.last4) || "DBR-•••••-•••••-•••••-•••••"}
             </code>
@@ -209,27 +219,29 @@ export default function LicenseSection({ data, mode, refresh, onGetPremium }) {
               <>
                 <button type="button" className="btn-ghost btn-sm" onClick={() => setReveal((value) => !value)} aria-pressed={reveal}>
                   {reveal ? <EyeOffIcon size={13} /> : <EyeIcon size={13} />}
-                  {reveal ? "Hide" : "Show"}
+                  {reveal ? t("Hide") : t("Show")}
                 </button>
-                <CopyButton text={key} label="Copy" srLabel="Copy license key" />
+                <CopyButton text={key} label={t("Copy")} srLabel={t("Copy license key")} />
               </>
             )}
           </div>
           {freshKey && (
-            <p className="mt-2 text-[12px] text-emerald-200">New key created. The old key and every computer that used it have been signed out.</p>
+            <p className="mt-2 text-[12px] text-emerald-200">{t("New key created. The old key and every computer that used it have been signed out.")}</p>
           )}
-          {loadError && !details && <p className="mt-2 text-[12px] text-rose-300">Couldn't load the full key: {loadError}</p>}
+          {loadError && !details && <p className="mt-2 text-[12px] text-rose-300">{t("Couldn't load the full key: {error}", { error: loadError })}</p>}
         </div>
 
         {license.state === "active" && (
           <p className="text-[13px] text-muted">
             {license.valid_until ? (
               <>
-                Valid until <strong className="text-ink">{formatDate(license.valid_until)}</strong>
-                <span className="text-faint"> · renews with your subscription</span>
+                {validBefore}
+                <strong className="text-ink">{formatDate(license.valid_until)}</strong>
+                {validAfter}
+                <span className="text-faint"> · {t("renews with your subscription")}</span>
               </>
             ) : (
-              "Valid while your subscription is active."
+              t("Valid while your subscription is active.")
             )}
           </p>
         )}
@@ -238,12 +250,14 @@ export default function LicenseSection({ data, mode, refresh, onGetPremium }) {
           <Alert tone="warning" animation="">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <span>
-                <strong className="block font-semibold">Your subscription isn't active</strong>
-                Your key works again as soon as you renew{license.valid_until ? ` (it was valid until ${formatDate(license.valid_until)})` : ""}.
+                <strong className="block font-semibold">{t("Your subscription isn't active")}</strong>
+                {license.valid_until
+                  ? t("Your key works again as soon as you renew (it was valid until {date}).", { date: formatDate(license.valid_until) })
+                  : t("Your key works again as soon as you renew.")}
               </span>
               {mode !== "disabled" && (
                 <button type="button" className="btn-accent btn-sm" onClick={onGetPremium}>
-                  {external ? <ExternalLinkIcon size={13} /> : <RefreshIcon size={13} />} Renew subscription
+                  {external ? <ExternalLinkIcon size={13} /> : <RefreshIcon size={13} />} {t("Renew subscription")}
                 </button>
               )}
             </div>
@@ -252,16 +266,18 @@ export default function LicenseSection({ data, mode, refresh, onGetPremium }) {
 
         {license.state === "revoked" && (
           <Alert tone="error" animation="">
-            <strong className="block font-semibold">This key was revoked{license.revoked_at ? ` on ${formatDate(license.revoked_at)}` : ""}</strong>
-            {license.revoked_reason ? `Reason: ${license.revoked_reason}. ` : ""}
-            It no longer works on any device.{" "}
+            <strong className="block font-semibold">
+              {license.revoked_at ? t("This key was revoked on {date}", { date: formatDate(license.revoked_at) }) : t("This key was revoked")}
+            </strong>
+            {license.revoked_reason ? `${t("Reason: {reason}.", { reason: license.revoked_reason })} ` : ""}
+            {t("It no longer works on any device.")}{" "}
             {subscribed
-              ? "Your subscription is still active — generate a new key below."
-              : "Contact support if you think this is a mistake, or subscribe to get a new key."}
+              ? t("Your subscription is still active — generate a new key below.")
+              : t("Contact support if you think this is a mistake, or subscribe to get a new key.")}
             {!subscribed && mode !== "disabled" && (
               <div className="mt-2.5">
                 <button type="button" className="btn-accent btn-sm" onClick={onGetPremium}>
-                  {external ? <ExternalLinkIcon size={13} /> : <CrownIcon size={13} />} Get Premium
+                  {external ? <ExternalLinkIcon size={13} /> : <CrownIcon size={13} />} {t("Get Premium")}
                 </button>
               </div>
             )}
@@ -271,15 +287,17 @@ export default function LicenseSection({ data, mode, refresh, onGetPremium }) {
         {license.state !== "revoked" && (
           <div className="space-y-2.5">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <p className="text-[13px] font-semibold text-ink">Activated devices</p>
-              <p className={`text-[12px] font-medium ${desktops >= limit ? "text-amber-300" : "text-faint"}`}>
-                <span className="tabular-nums">{desktops}</span> of <span className="tabular-nums">{limit}</span> computer{limit === 1 ? "" : "s"} used
+              <p className="text-[13px] font-semibold text-ink">{t("Activated devices")}</p>
+              <p className={`text-[12px] font-medium tabular-nums ${desktops >= limit ? "text-amber-300" : "text-faint"}`}>
+                {limit === 1
+                  ? t("{used} of {limit} computer used", { used: desktops, limit })
+                  : t("{used} of {limit} computers used", { used: desktops, limit })}
               </p>
             </div>
             <ProgressBar percent={(Math.min(desktops, limit) / limit) * 100} tone="accent" animated={false} size="sm" />
             {activations.length === 0 ? (
               <p className="rounded-xl border border-line bg-field/40 px-3.5 py-3 text-[12.5px] text-faint">
-                Not activated anywhere yet. Sign in on the desktop app and enter this key.
+                {t("Not activated anywhere yet. Sign in on the desktop app and enter this key.")}
               </p>
             ) : (
               <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-field/40">
@@ -297,7 +315,7 @@ export default function LicenseSection({ data, mode, refresh, onGetPremium }) {
               </ul>
             )}
             <p className="text-[11.5px] text-faint">
-              Removing a computer signs the key out there and frees its slot. The website doesn't count towards the limit.
+              {t("Removing a computer signs the key out there and frees its slot. The website doesn't count towards the limit.")}
             </p>
           </div>
         )}
@@ -305,16 +323,16 @@ export default function LicenseSection({ data, mode, refresh, onGetPremium }) {
         {confirm === "regenerate" && (
           <Alert tone="warning">
             <p>
-              <strong className="font-semibold">Generate a new key?</strong> Your current key stops working immediately and every computer using it is
-              signed out. You'll enter the new key on the computers you keep using.
+              <strong className="font-semibold">{t("Generate a new key?")}</strong>{" "}
+              {t("Your current key stops working immediately and every computer using it is signed out. You'll enter the new key on the computers you keep using.")}
             </p>
             <div className="mt-2.5 flex flex-wrap gap-2">
               <button type="button" className="btn-accent btn-sm" onClick={regenerate} disabled={busy === "regenerate"}>
                 {busy === "regenerate" ? <SpinnerIcon size={13} /> : <RefreshIcon size={13} />}
-                Yes, generate a new key
+                {t("Yes, generate a new key")}
               </button>
               <button type="button" className="btn-ghost btn-sm" onClick={() => setConfirm(null)} disabled={busy === "regenerate"}>
-                Cancel
+                {t("Cancel")}
               </button>
             </div>
           </Alert>
@@ -332,7 +350,7 @@ export default function LicenseSection({ data, mode, refresh, onGetPremium }) {
             {license.state === "active" && !license.activated_here && key && (
               <button type="button" className="btn-accent btn-sm" onClick={activateHere} disabled={Boolean(busy)}>
                 {busy === "activate" ? <SpinnerIcon size={13} /> : <KeyIcon size={13} />}
-                Activate on this device
+                {t("Activate on this device")}
               </button>
             )}
             {(license.state !== "revoked" || subscribed) && (
@@ -343,7 +361,7 @@ export default function LicenseSection({ data, mode, refresh, onGetPremium }) {
                 disabled={Boolean(busy)}
               >
                 {busy === "regenerate" ? <SpinnerIcon size={13} /> : <RefreshIcon size={13} />}
-                Generate a new key
+                {t("Generate a new key")}
               </button>
             )}
           </div>
@@ -360,20 +378,20 @@ export default function LicenseSection({ data, mode, refresh, onGetPremium }) {
             <KeyIcon size={16} />
           </span>
         }
-        title={<span id="license-title">License key</span>}
-        subtitle="Unlocks Premium on this website and in the desktop app."
+        title={<span id="license-title">{t("License key")}</span>}
+        subtitle={t("Unlocks Premium on this website and in the desktop app.")}
         right={
           pill ? (
             <span className="flex flex-wrap items-center gap-2">
-              <StatusPill status={pill.pill} label={pill.label} />
+              <StatusPill status={pill.pill} label={t(pill.label)} />
               {license.state === "active" && license.activated_here && (
                 <span className="inline-flex items-center gap-1 text-[11.5px] text-emerald-300">
-                  <ShieldIcon size={11} /> Active here
+                  <ShieldIcon size={11} /> {t("Active here")}
                 </span>
               )}
               {license.state === "active" && !license.activated_here && (
                 <span className="inline-flex items-center gap-1 text-[11.5px] text-amber-300">
-                  <AlertIcon size={11} /> Not active on this device
+                  <AlertIcon size={11} /> {t("Not active on this device")}
                 </span>
               )}
             </span>

@@ -1,3 +1,4 @@
+import { translate } from "../i18n/I18nContext.jsx";
 import { requestJson } from "./client.js";
 
 /* ------------------------------------------------------------------ */
@@ -84,11 +85,23 @@ export const formatMoney = (amount, currency = "INR") => {
   }
 };
 
-/** "month", "3 months", "year". */
+/** "month", "3 months", "year" (in the current language). */
 export const formatInterval = (interval, count = 1) => {
   const n = Number(count) || 1;
   if (!interval) return "";
-  return n > 1 ? `${n} ${interval}s` : interval;
+  const many = n > 1;
+  switch (interval) {
+    case "day":
+      return many ? translate("{count} days", { count: n }) : translate("day");
+    case "week":
+      return many ? translate("{count} weeks", { count: n }) : translate("week");
+    case "month":
+      return many ? translate("{count} months", { count: n }) : translate("month");
+    case "year":
+      return many ? translate("{count} years", { count: n }) : translate("year");
+    default:
+      return many ? `${n} ${interval}s` : interval;
+  }
 };
 
 /** "₹15 / month", "₹999 / 3 months". */
@@ -106,20 +119,20 @@ export const formatDate = (iso) => {
 /** "20% off" / "₹100 off". */
 export const formatPromotionDiscount = (promotion) => {
   if (!promotion) return "";
-  if (promotion.percent_off != null) return `${promotion.percent_off}% off`;
-  if (promotion.amount_off != null) return `${formatMoney(promotion.amount_off, promotion.currency)} off`;
+  if (promotion.percent_off != null) return translate("{percent}% off", { percent: promotion.percent_off });
+  if (promotion.amount_off != null) return translate("{amount} off", { amount: formatMoney(promotion.amount_off, promotion.currency) });
   return "";
 };
 
 /** "on your first payment" / "for 3 months" / "forever". */
 export const formatPromotionDuration = (promotion) => {
   if (!promotion) return "";
-  if (promotion.duration === "forever") return "forever";
+  if (promotion.duration === "forever") return translate("forever");
   if (promotion.duration === "repeating") {
     const months = Number(promotion.duration_in_months) || 1;
-    return `for ${months} month${months === 1 ? "" : "s"}`;
+    return months === 1 ? translate("for 1 month") : translate("for {count} months", { count: months });
   }
-  return "on your first payment";
+  return translate("on your first payment");
 };
 
 /* ------------------------------------------------------------------ */
