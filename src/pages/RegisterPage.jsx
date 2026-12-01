@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
 import { fetchConfig } from "../api/backup.js";
+import { requestJson } from "../api/client.js";
 import AuthLayout, { FormError } from "../components/AuthLayout.jsx";
 import { SpinnerIcon, UserIcon } from "../components/Icons.jsx";
 import { Alert, Field, PasswordInput } from "../components/ui.jsx";
@@ -25,6 +26,13 @@ export default function RegisterPage() {
   const [error, setError] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const [enabled, setEnabled] = useState(true);
+  // Free plan size, shown as a welcome offer (set by the admin).
+  const [freeRuns, setFreeRuns] = useState(null);
+  useEffect(() => {
+    requestJson("/api/billing/plans", { auth: false })
+      .then(({ data }) => setFreeRuns(data.free_uses_limit))
+      .catch(() => undefined);
+  }, []);
 
   useEffect(() => {
     fetchConfig()
@@ -55,7 +63,16 @@ export default function RegisterPage() {
   return (
     <AuthLayout
       title="Create an account"
-      subtitle="Accounts are stored in this tool's own local database."
+      subtitle={
+        freeRuns ? (
+          <>
+            Includes <strong className="text-ink">{freeRuns} free backup &amp; restore operation{Number(freeRuns) === 1 ? "" : "s"}</strong> — no card needed. Accounts are stored in this
+            tool's own local database.
+          </>
+        ) : (
+          "Accounts are stored in this tool's own local database."
+        )
+      }
       footer={
         <>
           Already have an account?{" "}

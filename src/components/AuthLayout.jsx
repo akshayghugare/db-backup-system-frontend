@@ -1,4 +1,8 @@
-import { DownloadIcon, LayersIcon, LockIcon, ShieldIcon, UploadIcon, ZapIcon } from "./Icons.jsx";
+import { useEffect, useState } from "react";
+
+import { fetchConfig } from "../api/backup.js";
+import { isDesktopApp } from "../config/desktop.js";
+import { DownloadIcon, LayersIcon, LockIcon, RefreshIcon, ShieldIcon, UploadIcon, ZapIcon } from "./Icons.jsx";
 import { Alert, BrandMark } from "./ui.jsx";
 import DesktopDownloadButton from "./DesktopDownload.jsx";
 
@@ -34,6 +38,33 @@ function FlowIllustration() {
         <span className="text-[11px] font-medium text-muted">Local copy</span>
       </div>
     </div>
+  );
+}
+
+/** Desktop app: tells the user when the DB Backup & Restore server cannot be reached (sign-in needs it). */
+function ServerStatus() {
+  const [status, setStatus] = useState(null);
+  const [checking, setChecking] = useState(false);
+  const check = () => {
+    setChecking(true);
+    fetchConfig()
+      .then((config) => setStatus(config))
+      .catch(() => setStatus({ server_reachable: false, server_message: "The app's local service is not answering. Restart the app." }))
+      .finally(() => setChecking(false));
+  };
+  useEffect(() => {
+    if (isDesktopApp()) check();
+  }, []);
+  if (!status || status.server_reachable !== false) return null;
+  return (
+    <Alert tone="warning" className="mb-4">
+      <p className="font-semibold text-amber-100">Can't reach the DB Backup &amp; Restore server</p>
+      <p className="mt-1 text-amber-200/90">{status.server_message}</p>
+      {status.server_url && <p className="mt-1 break-all font-mono text-[11.5px] text-amber-200/70">{status.server_url}</p>}
+      <button type="button" onClick={check} disabled={checking} className="btn-ghost btn-sm mt-2">
+        <RefreshIcon size={13} /> {checking ? "Checking…" : "Try again"}
+      </button>
+    </Alert>
   );
 }
 
@@ -96,6 +127,7 @@ export default function AuthLayout({ title, subtitle, children, footer }) {
             <h1 className="mt-3 text-lg font-bold">DB Backup &amp; Restore</h1>
             <p className="text-[12px] text-faint">Local development tool</p>
           </div>
+          <ServerStatus />
           <section className="panel animate-scale-in overflow-hidden">
             <div className="h-1 bg-linear-to-r from-violet-600 via-fuchsia-500 to-purple-500" />
             <div className="px-7 pb-2 pt-7">

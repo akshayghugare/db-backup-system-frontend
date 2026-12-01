@@ -240,25 +240,33 @@ export function ProgressRing({ percent, size = 96, stroke = 8, children }) {
 /** Counts up from the previous value to the new one. */
 export function AnimatedNumber({ value, duration = 900, format = (n) => Math.round(n).toLocaleString("en-US") }) {
   const [display, setDisplay] = useState(0);
-  const fromRef = useRef(0);
+  // The value currently on screen (survives re-renders and React StrictMode's double effects).
+  const shownRef = useRef(0);
   useEffect(() => {
     const target = Number(value) || 0;
-    const from = fromRef.current;
-    if (from === target) return undefined;
+    const from = shownRef.current;
+    const show = (n) => {
+      shownRef.current = n;
+      setDisplay(n);
+    };
+    const reduced = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    if (from === target || reduced) {
+      show(target);
+      return undefined;
+    }
     let frame;
     const start = performance.now();
     const tick = (now) => {
       const t = Math.min(1, (now - start) / duration);
-      const eased = 1 - Math.pow(1 - t, 3);
-      const current = from + (target - from) * eased;
-      setDisplay(current);
+      show(t < 1 ? from + (target - from) * (1 - Math.pow(1 - t, 3)) : target);
       if (t < 1) frame = requestAnimationFrame(tick);
-      else fromRef.current = target;
     };
     frame = requestAnimationFrame(tick);
+    // Always end on the real value, even if animation frames do not run (background tab).
+    const settle = setTimeout(() => show(target), duration + 100);
     return () => {
       cancelAnimationFrame(frame);
-      fromRef.current = target;
+      clearTimeout(settle);
     };
   }, [value, duration]);
   return <span className="tabular-nums">{format(display)}</span>;

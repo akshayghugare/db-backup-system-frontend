@@ -299,7 +299,7 @@ export default function HistoryPanel({ refreshKey }) {
             {data && data.items.length === 0 && (
               <tr>
                 <td colSpan={8} className="p-0">
-                  <EmptyState icon={<HistoryIcon size={20} />} title={status || query || scope === "mine" ? "No runs match these filters" : "No runs yet"}>
+                  <EmptyState icon={<HistoryIcon size={20} />} title={status || query || scope === "mine" ? "No operations match these filters" : "No operations yet"}>
                     {status || query || scope === "mine"
                       ? "Try a different status, search or scope."
                       : "Your first backup & restore will show up here with full details."}
@@ -314,7 +314,7 @@ export default function HistoryPanel({ refreshKey }) {
       {total > PAGE_SIZE && (
         <div className="flex items-center justify-between gap-2 border-t border-line px-5 py-3 text-xs text-muted">
           <span>
-            <strong className="text-ink">{formatNumber(total)}</strong> runs · page {page} of {pages}
+            <strong className="text-ink">{formatNumber(total)}</strong> operations · page {page} of {pages}
           </span>
           <span className="flex gap-2">
             <button type="button" className="btn-ghost btn-sm" disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - PAGE_SIZE))}>

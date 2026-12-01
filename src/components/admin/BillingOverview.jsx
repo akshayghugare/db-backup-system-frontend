@@ -1,0 +1,425 @@
+import { useState } from "react";
+
+import { getBillingOverview } from "../../api/admin.js";
+import {
+  ActivityIcon,
+  AlertIcon,
+  BanIcon,
+  CrownIcon,
+  RefreshIcon,
+  SpinnerIcon,
+  TrendingUpIcon,
+  UsersIcon,
+  WalletIcon,
+  XCircleIcon,
+  ZapIcon,
+  ReceiptIcon,
+} from "../Icons.jsx";
+import { Alert, AnimatedNumber } from "../ui.jsx";
+import { formatCount, formatMoney, formatRate, monthLabel, moneyList } from "./format.js";
+import { TabPanel, useAdminData } from "./shared.jsx";
+
+// Validated (dataviz validator, dark surface #141024): violet + teal pass lightness, CVD and contrast checks.
+const SERIES = {
+  signups: { color: "#8b5cf6", label: "Sign-ups" },
+  paying: { color: "#0d9488", label: "New paying users" },
+  revenue: { color: "#a855f7", label: "Revenue" },
+};
+const RUN_SERIES = [
+  { key: "free", label: "Free plan", color: "#8b5cf6" },
+  { key: "premium", label: "Premium", color: "#0d9488" },
+  { key: "admin", label: "Admins", color: "#6b6390" },
+];
+
+const niceMax = (value) => {
+  if (value <= 2) return 2;
+  const power = 10 ** Math.floor(Math.log10(value));
+  const step = [1, 2, 2.5, 5, 10].find((s) => s * power >= value) ?? 10;
+  return step * power;
+};
+
+function KpiCard({ label, value, hint, icon, tone }) {
+  return (
+    <div className="panel group relative overflow-hidden p-5">
+      <div className={`pointer-events-none absolute -right-8 -top-8 h-28 w-28 rounded-full bg-linear-to-br ${tone} opacity-[0.12] blur-2xl transition-opacity group-hover:opacity-25`} />
+      <div className="relative flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-[12px] font-medium text-muted">{label}</p>
+          <p className="mt-1 truncate text-[26px] font-bold tracking-tight">{value}</p>
+        </div>
+        <span className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-linear-to-br text-white shadow-lg ${tone}`}>{icon}</span>
+      </div>
+      {hint && <p className="relative mt-2 text-[11.5px] text-faint">{hint}</p>}
+    </div>
+  );
+}
+
+function Funnel({ users, conversion }) {
+  const steps = [
+    { label: "Registered", value: users.total ?? 0 },
+    { label: "Tried a free operation", value: users.tried_free ?? 0 },
+    { label: "Used all free operations", value: users.reached_limit ?? 0 },
+    { label: "Paid", value: conversion.paying_users ?? 0 },
+  ];
+  const top = Math.max(1, steps[0].value);
+  const stepRates = [
+    null,
+    users.total > 0 ? Math.round(((users.tried_free ?? 0) / users.total) * 1000) / 10 : 0,
+    conversion.tried_to_limit_rate,
+    conversion.limit_to_paid_rate,
+  ];
+  return (
+    <div className="space-y-3 p-5">
+      <ol className="space-y-2.5">
+        {steps.map((step, index) => {
+          const width = Math.max(2, (step.value / top) * 100);
+          return (
+            <li key={step.label}>
+              {index > 0 && (
+                <p className="mb-1 flex items-center gap-1.5 pl-1 text-[11px] text-faint">
+                  <span aria-hidden>↳</span>
+                  <span className="font-semibold text-accent-soft">{formatRate(stepRates[index])}</span>
+                  <span>of the previous step</span>
+                </p>
+              )}
+              <div className="flex items-center gap-3">
+                <div className="relative h-9 flex-1 overflow-hidden rounded-lg bg-[#1a1430] ring-1 ring-inset ring-white/5">
+                  <div
+                    className="absolute inset-y-0 left-0 rounded-lg bg-linear-to-r from-violet-600/85 to-fuchsia-500/70 transition-[width] duration-700 ease-out"
+                    style={{ width: `${width}%`, opacity: 1 - index * 0.12 }}
+                  />
+                  <span className="relative flex h-full items-center px-3 text-[12.5px] font-medium text-ink">{step.label}</span>
+                </div>
+                <span className="w-16 text-right text-[15px] font-bold tabular-nums">{formatCount(step.value)}</span>
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+      <div className="flex flex-wrap items-center gap-2 rounded-xl border border-line bg-raised/40 px-3.5 py-2.5 text-[12.5px] text-muted">
+        <TrendingUpIcon className="text-accent-soft" />
+        Overall sign-up → paid conversion: <span className="font-bold text-ink">{formatRate(conversion.signup_to_paid_rate)}</span>
+      </div>
+    </div>
+  );
+}
+
+/** Small bar chart (pure CSS). `series` = [{ key, color, label }], one bar per series per month. */
+function MonthBars({ months, series, format = formatCount, title }) {
+  const [hover, setHover] = useState(null);
+  const max = niceMax(Math.max(0, ...months.flatMap((month) => series.map((s) => Number(month[s.key]) || 0))));
+  const ticks = [max, max / 2, 0];
+  return (
+    <figure className="relative">
+      <figcaption className="sr-only">{title}</figcaption>
+      <div className="flex gap-2">
+        <div className="flex h-40 w-12 shrink-0 flex-col justify-between text-right text-[10.5px] tabular-nums text-faint" aria-hidden>
+          {ticks.map((tick) => (
+            <span key={tick}>
+              {format(tick)}
+            </span>
+          ))}
+        </div>
+        <div className="relative flex-1">
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-40" aria-hidden>
+            {ticks.map((tick, index) => (
+              <div key={tick} className="absolute inset-x-0 border-t border-dashed border-line" style={{ top: `${(index / (ticks.length - 1)) * 100}%` }} />
+            ))}
+          </div>
+          <div className="relative flex h-40 items-end justify-around gap-1" aria-hidden>
+            {months.map((month, index) => (
+              <div
+                key={month.month}
+                className={`flex h-full flex-1 cursor-default items-end justify-center gap-[2px] rounded-md transition-colors ${hover === index ? "bg-white/[0.04]" : ""}`}
+                onMouseEnter={() => setHover(index)}
+                onMouseLeave={() => setHover(null)}
+              >
+                {series.map((s) => {
+                  const value = Number(month[s.key]) || 0;
+                  return (
+                    <span
+                      key={s.key}
+                      className="block w-full max-w-[16px] rounded-t-[4px] transition-[height] duration-700 ease-out"
+                      style={{ height: `${(value / max) * 100}%`, minHeight: value > 0 ? 3 : 0, backgroundColor: s.color }}
+                    />
+                  );
+                })}
+              </div>
+            ))}
+          </div>
+          <div className="mt-1.5 flex justify-around gap-1 text-[10.5px] text-faint" aria-hidden>
+            {months.map((month) => (
+              <span key={month.month} className="flex-1 text-center">
+                {monthLabel(month.month)}
+              </span>
+            ))}
+          </div>
+          {hover !== null && months[hover] && (
+            <div
+              className="pointer-events-none absolute top-0 z-10 min-w-[140px] -translate-x-1/2 animate-fade-in rounded-xl border border-line-strong bg-panel px-3 py-2 text-[11.5px] shadow-xl shadow-black/50"
+              style={{ left: `${((hover + 0.5) / months.length) * 100}%` }}
+            >
+              <p className="mb-1 font-semibold text-ink">{monthLabel(months[hover].month)} {String(months[hover].month).slice(0, 4)}</p>
+              {series.map((s) => (
+                <p key={s.key} className="flex items-center justify-between gap-3 text-muted">
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="h-2 w-2 rounded-sm" style={{ backgroundColor: s.color }} />
+                    {s.label}
+                  </span>
+                  <span className="font-semibold tabular-nums text-ink">{format(Number(months[hover][s.key]) || 0)}</span>
+                </p>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+      <table className="sr-only">
+        <caption>{title}</caption>
+        <thead>
+          <tr>
+            <th>Month</th>
+            {series.map((s) => (
+              <th key={s.key}>{s.label}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {months.map((month) => (
+            <tr key={month.month}>
+              <td>{month.month}</td>
+              {series.map((s) => (
+                <td key={s.key}>{format(Number(month[s.key]) || 0)}</td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </figure>
+  );
+}
+
+function Legend({ items }) {
+  return (
+    <div className="flex flex-wrap items-center gap-3 text-[11.5px] text-muted">
+      {items.map((item) => (
+        <span key={item.label} className="inline-flex items-center gap-1.5">
+          <span className="h-2.5 w-2.5 rounded-sm" style={{ backgroundColor: item.color }} aria-hidden />
+          {item.label}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+function RunsSplit({ runs }) {
+  const total = RUN_SERIES.reduce((sum, s) => sum + (runs?.[s.key] ?? 0), 0);
+  return (
+    <div className="space-y-4 p-5">
+      <p className="text-[28px] font-bold tracking-tight">
+        <AnimatedNumber value={total} />
+        <span className="ml-2 text-[12px] font-medium text-faint">operations in the last 30 days</span>
+      </p>
+      <div className="flex h-4 w-full gap-[2px] overflow-hidden rounded-full bg-[#1a1430]" role="img" aria-label={RUN_SERIES.map((s) => `${s.label}: ${runs?.[s.key] ?? 0}`).join(", ")}>
+        {total > 0 &&
+          RUN_SERIES.map((s) => {
+            const value = runs?.[s.key] ?? 0;
+            if (!value) return null;
+            return <span key={s.key} title={`${s.label}: ${formatCount(value)}`} className="block h-full transition-[width] duration-700" style={{ width: `${(value / total) * 100}%`, backgroundColor: s.color }} />;
+          })}
+      </div>
+      <ul className="grid gap-2 sm:grid-cols-3">
+        {RUN_SERIES.map((s) => {
+          const value = runs?.[s.key] ?? 0;
+          return (
+            <li key={s.key} className="rounded-xl border border-line bg-raised/30 px-3 py-2">
+              <p className="flex items-center gap-1.5 text-[11.5px] text-muted">
+                <span className="h-2.5 w-2.5 rounded-sm" style={{ backgroundColor: s.color }} aria-hidden />
+                {s.label}
+              </p>
+              <p className="mt-0.5 text-[16px] font-bold tabular-nums">
+                {formatCount(value)}
+                <span className="ml-1.5 text-[11px] font-medium text-faint">{total ? formatRate((value / total) * 100) : "0%"}</span>
+              </p>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
+export default function BillingOverview() {
+  const { data, loading, error, reload } = useAdminData(getBillingOverview);
+
+  if (!data) {
+    return (
+      <div className="space-y-4">
+        {error && (
+          <Alert tone="error">
+            {error}{" "}
+            <button type="button" className="underline underline-offset-2" onClick={() => void reload()}>
+              Try again
+            </button>
+          </Alert>
+        )}
+        {loading && (
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-busy="true">
+            {Array.from({ length: 8 }, (_, index) => (
+              <div key={index} className="panel p-5">
+                <div className="skeleton h-3 w-24" />
+                <div className="skeleton mt-3 h-7 w-20" />
+                <div className="skeleton mt-3 h-2.5 w-32" />
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  const { users = {}, subscriptions = {}, conversion = {}, months = [] } = data;
+  const revenue = data.revenue ?? [];
+  const currencyOf = revenue[0]?.currency ?? data.mrr?.[0]?.currency ?? "INR";
+  const formatRevenue = (value) => formatMoney(value, currencyOf);
+  const totalPayments = revenue.reduce((sum, entry) => sum + (entry.payments ?? 0), 0);
+
+  const kpis = [
+    {
+      label: "Registered users",
+      value: <AnimatedNumber value={users.total ?? 0} />,
+      hint: `${formatCount(users.new_30d)} new in 30 days · ${formatCount(users.pending)} pending`,
+      icon: <UsersIcon size={18} />,
+      tone: "from-violet-600 to-purple-600",
+    },
+    {
+      label: "Premium now",
+      value: <AnimatedNumber value={users.premium ?? 0} />,
+      hint: `${formatCount(subscriptions.active)} subscribed · ${formatCount(users.complimentary)} complimentary`,
+      icon: <CrownIcon size={18} />,
+      tone: "from-fuchsia-500 to-pink-500",
+    },
+    {
+      label: "Free users",
+      value: <AnimatedNumber value={users.free ?? 0} />,
+      hint: `${formatCount(users.reached_limit)} have used all free operations`,
+      icon: <ZapIcon size={18} />,
+      tone: "from-sky-500 to-violet-500",
+    },
+    {
+      label: "MRR",
+      value: moneyList(data.mrr, "amount"),
+      hint: `${formatCount(subscriptions.canceling)} canceling · ${formatCount(subscriptions.past_due)} past due`,
+      icon: <TrendingUpIcon size={18} />,
+      tone: "from-emerald-500 to-teal-500",
+    },
+    {
+      label: "Revenue this month",
+      value: moneyList(revenue, "this_month"),
+      hint: `${moneyList(revenue, "last_30d")} in the last 30 days`,
+      icon: <WalletIcon size={18} />,
+      tone: "from-indigo-500 to-violet-500",
+    },
+    {
+      label: "Revenue total",
+      value: moneyList(revenue, "total"),
+      hint: `${formatCount(totalPayments)} paid invoice${totalPayments === 1 ? "" : "s"} · ${formatCount(subscriptions.users_ever)} ever subscribed`,
+      icon: <ReceiptIcon size={18} />,
+      tone: "from-purple-500 to-fuchsia-600",
+    },
+    {
+      label: "Failed payments (30 days)",
+      value: <AnimatedNumber value={data.failed_payments_30d ?? 0} />,
+      hint: subscriptions.past_due ? `${formatCount(subscriptions.past_due)} subscription(s) waiting for a card update` : "No subscriptions past due",
+      icon: <XCircleIcon size={18} />,
+      tone: "from-rose-500 to-pink-500",
+    },
+    {
+      label: "Blocked",
+      value: <AnimatedNumber value={users.blocked ?? 0} />,
+      hint: "Cannot sign in or use the app",
+      icon: <BanIcon size={18} />,
+      tone: "from-slate-500 to-rose-700",
+    },
+  ];
+
+  return (
+    <div className="space-y-6">
+      {data.payments_enabled && data.stripe_problems?.length > 0 && (
+        <Alert tone="warning">
+          <span className="font-semibold">Check your Stripe settings:</span>
+          <ul className="mt-1 list-disc space-y-0.5 pl-5">
+            {data.stripe_problems.map((problem) => (
+              <li key={problem}>{problem}</li>
+            ))}
+          </ul>
+        </Alert>
+      )}
+      {!data.payments_enabled && data.external_url && (
+        <Alert tone="info">
+          Payments are taken on the website (<strong>{data.external_url}</strong>). These numbers come from the shared database; manage Stripe there.
+        </Alert>
+      )}
+      {!data.payments_enabled && !data.external_url && (
+        <Alert tone="warning">
+          <span className="font-semibold">Stripe is not configured</span> — set <code className="tech text-amber-200">STRIPE_SECRET_KEY</code> and{" "}
+          <code className="tech text-amber-200">STRIPE_WEBHOOK_SECRET</code> on the server. Users cannot subscribe until then.
+        </Alert>
+      )}
+      {error && <Alert tone="error">{error}</Alert>}
+
+      <div className="stagger grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {kpis.map((kpi) => (
+          <KpiCard key={kpi.label} {...kpi} />
+        ))}
+      </div>
+
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+        <TabPanel icon={<TrendingUpIcon size={16} />} title="Free → paid funnel" subtitle="All time, every registered user">
+          <Funnel users={users} conversion={conversion} />
+        </TabPanel>
+
+        <TabPanel
+          icon={<ActivityIcon size={16} />}
+          title="Last 6 months"
+          subtitle="Hover a month for exact numbers"
+          right={
+            <button type="button" className="btn-ghost btn-sm" onClick={() => void reload()} disabled={loading}>
+              {loading ? <SpinnerIcon /> : <RefreshIcon />} Refresh
+            </button>
+          }
+        >
+          {months.length === 0 ? (
+            <p className="flex items-center gap-2 p-5 text-[13px] text-faint">
+              <AlertIcon /> No data yet.
+            </p>
+          ) : (
+            <div className="grid gap-6 p-5 lg:grid-cols-2">
+              <div>
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-[12.5px] font-semibold text-ink">Sign-ups vs new paying users</p>
+                  <Legend items={[SERIES.signups, SERIES.paying]} />
+                </div>
+                <MonthBars
+                  months={months}
+                  title="Sign-ups and new paying users per month"
+                  series={[
+                    { key: "signups", ...SERIES.signups },
+                    { key: "new_paying", ...SERIES.paying },
+                  ]}
+                />
+              </div>
+              <div>
+                <p className="mb-3 text-[12.5px] font-semibold text-ink">Revenue per month</p>
+                <MonthBars months={months} title="Revenue per month" format={formatRevenue} series={[{ key: "revenue", ...SERIES.revenue }]} />
+              </div>
+            </div>
+          )}
+        </TabPanel>
+      </div>
+
+      <TabPanel icon={<ZapIcon size={16} />} title="Operations in the last 30 days" subtitle="Backup & restore operations by plan">
+        <RunsSplit runs={data.runs_30d} />
+      </TabPanel>
+    </div>
+  );
+}

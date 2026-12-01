@@ -39,6 +39,11 @@ export const request = async (path, { method = "GET", body, auth = true, accept 
       clearSession();
       window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
     }
+    // Blocked by an admin: sign out everywhere and tell the user why.
+    if (response.status === 403 && data?.code === "ACCOUNT_BLOCKED") {
+      clearSession();
+      window.dispatchEvent(new CustomEvent(SESSION_EXPIRED_EVENT, { detail: { message: data.message } }));
+    }
     if (response.status === 403 && data?.code === "NOT_APPROVED") {
       window.dispatchEvent(new Event(ACCESS_CHANGED_EVENT));
     }

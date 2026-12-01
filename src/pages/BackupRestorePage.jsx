@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Link, Navigate, useNavigate } from "react-router-dom";
 
 import { fetchConfig, getActiveJob, getJob, listTables, startJob } from "../api/backup.js";
+import { ACTIVATION_REASONS } from "../api/billing.js";
 import CredentialsPanel from "../components/backup/CredentialsPanel.jsx";
 import JobProgress, { TopProgress, jobPercent } from "../components/backup/JobProgress.jsx";
 import { JobCompleted, JobFailed } from "../components/backup/JobResult.jsx";
@@ -11,8 +13,10 @@ import { AlertIcon, CheckIcon, DatabaseIcon, DownloadIcon, LockIcon, SpinnerIcon
 import AppLayout from "../components/layout/AppLayout.jsx";
 import DesktopDownloadButton from "../components/DesktopDownload.jsx";
 import PendingApproval from "../components/PendingApproval.jsx";
-import { Alert, Field, StepBadge } from "../components/ui.jsx";
+import { Alert, BrandLoader, Field, StepBadge } from "../components/ui.jsx";
+import UpgradeCard from "../components/billing/UpgradeCard.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
+import { useBilling } from "../context/BillingContext.jsx";
 import { EMPTY_FORM, formatNumber, isRestoreHostAllowed, toPayload, validateCredentials } from "../utils/format.js";
 
 const POLL_INTERVAL_MS = 1500;
@@ -22,8 +26,16 @@ const isActive = (job) => job && (job.status === "PENDING" || job.status === "IN
 const BASE_TITLE = "Database Backup & Restore";
 
 export default function BackupRestorePage() {
-  const { isApproved } = useAuth();
-  return isApproved ? <BackupRestoreWorkspace /> : <PendingApproval />;
+  const { isApproved, isAdmin } = useAuth();
+  const { data: billing, loading, error } = useBilling();
+  if (!isApproved) return <PendingApproval />;
+  // Wait for the plan before showing the workspace, so a user who must activate never sees it flash.
+  if (!isAdmin && !billing && loading && !error) return <BrandLoader label="Checking your plan" />;
+  // No plan chosen yet / key not activated on this device → the activation screen.
+  if (!isAdmin && billing && billing.tier !== "admin" && ACTIVATION_REASONS.includes(billing.blocking_reason)) {
+    return <Navigate to="/activate" replace />;
+  }
+  return <BackupRestoreWorkspace />;
 }
 
 function FlowEndpoint({ tone, label, name, host, note }) {
@@ -144,6 +156,11 @@ function Checklist({ items }) {
 }
 
 function BackupRestoreWorkspace() {
+  // Free plan / Premium (shown here; enforced by the server).
+  const { data: plan, refresh: refreshPlan } = useBilling();
+  const [upgradeReason, setUpgradeReason] = useState(null);
+  const navigate = useNavigate();
+  const outOfRuns = plan?.tier === "free" && plan.can_run === false && !ACTIVATION_REASONS.includes(plan.blocking_reason);
   const [from, setFrom] = useState({ ...EMPTY_FORM, DB_SSL: true });
   const [to, setTo] = useState({ ...EMPTY_FORM });
   const [overwrite, setOverwrite] = useState(false);
@@ -323,7 +340,7 @@ function BackupRestoreWorkspace() {
 
   const formError = problems.fromProblem || problems.toProblem || problems.sameProblem || problems.tablesProblem;
   const confirmed = destinationName !== "" && confirmName.trim() === destinationName;
-  const canStart = !formError && confirmed && (restoreTarget === "local" || remoteAck) && !locked && !busyBy;
+  const canStart = !formError && confirmed && (restoreTarget === "local" || remoteAck) && !locked && !busyBy && !outOfRuns;
 
   const checklist = [
     { label: "Source database details", ok: !problems.fromProblem },
@@ -341,6 +358,7 @@ function BackupRestoreWorkspace() {
   const start = async () => {
     setReviewing(false);
     setStartError(null);
+    setUpgradeReason(null);
     setStarting(true);
     try {
       const created = await startJob({
@@ -363,7 +381,16 @@ function BackupRestoreWorkspace() {
       setJob(created);
       refreshJobs();
     } catch (error) {
+      if (ACTIVATION_REASONS.includes(error.code)) {
+        await Promise.resolve(refreshPlan?.()).catch(() => undefined);
+        navigate("/activate", { replace: true });
+        return;
+      }
       setStartError(error.message);
+      if (error.code === "FREE_LIMIT_REACHED" || error.code === "PREMIUM_FEATURE") {
+        setUpgradeReason({ reason: error.code === "FREE_LIMIT_REACHED" ? "limit" : "feature", featureLabel: /^"(.+?)"/.exec(error.message)?.[1] });
+        refreshPlan?.().catch(() => undefined);
+      }
       if (error.status === 409) {
         getActiveJob()
           .then((data) => {
@@ -376,6 +403,12 @@ function BackupRestoreWorkspace() {
       setStarting(false);
     }
   };
+
+  // A finished operation changes the free-operations counter.
+  const jobStatus = job?.status;
+  useEffect(() => {
+    if (jobStatus === "COMPLETED" || jobStatus === "FAILED") refreshPlan?.().catch(() => undefined);
+  }, [jobStatus, refreshPlan]);
 
   const showStatus = Boolean(job) && (running || job.status === "FAILED" || (job.status === "COMPLETED" && Boolean(job.result?.steps)));
   const toLabel = destinationName || "Restore TO";
@@ -413,6 +446,9 @@ function BackupRestoreWorkspace() {
           {running && <JobProgress job={job} now={now} connectionIssue={connectionIssue} />}
           {job.status === "FAILED" && <JobFailed job={job} />}
           {job.status === "COMPLETED" && <JobCompleted job={job} />}
+          {job.status === "COMPLETED" && plan?.tier === "free" && plan.free_uses?.left > 0 && plan.free_uses.left <= 1 && (
+            <UpgradeCard reason="reminder" compact className="mt-4" />
+          )}
         </div>
       )}
 
@@ -533,12 +569,24 @@ function BackupRestoreWorkspace() {
               {busyBy && !running && (
                 <Alert tone="warning">A backup &amp; restore started by {busyBy} is running. Wait for it to finish.</Alert>
               )}
-              {startError && <Alert tone="error">{startError}</Alert>}
+              {startError && !upgradeReason && <Alert tone="error">{startError}</Alert>}
+              {!running && (outOfRuns ? <UpgradeCard reason="limit" /> : upgradeReason && <UpgradeCard reason={upgradeReason.reason} featureLabel={upgradeReason.featureLabel} />)}
 
               <button type="button" onClick={() => setReviewing(true)} disabled={!canStart} className="btn-accent h-12 w-full text-[14px]">
                 {locked ? <SpinnerIcon size={16} /> : <DatabaseIcon size={16} />}
                 {starting ? "Starting…" : running ? `Running… ${percent}%` : restoreTarget === "remote" ? "Backup & Restore to deployed DB" : "Backup & Restore"}
               </button>
+              {plan?.tier === "free" && !outOfRuns && (
+                <p className="text-center text-[11.5px] text-faint">
+                  <strong className="text-muted">
+                    {plan.free_uses.left} of {plan.free_uses.total} free operation{plan.free_uses.total === 1 ? "" : "s"} left
+                  </strong>{" "}
+                  · failed operations don't count ·{" "}
+                  <Link to="/billing" className="font-medium text-accent-soft hover:text-violet-200 hover:underline">
+                    See plans
+                  </Link>
+                </p>
+              )}
             </div>
           </section>
         </aside>

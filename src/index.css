@@ -41,7 +41,7 @@
 
   @keyframes fade-up {
     from { opacity: 0; transform: translateY(10px); }
-    to { opacity: 1; transform: translateY(0); }
+    to { opacity: 1; transform: none; }
   }
   @keyframes fade-in {
     from { opacity: 0; }
@@ -49,11 +49,11 @@
   }
   @keyframes scale-in {
     from { opacity: 0; transform: scale(0.96) translateY(6px); }
-    to { opacity: 1; transform: scale(1) translateY(0); }
+    to { opacity: 1; transform: none; }
   }
   @keyframes slide-in-left {
     from { opacity: 0; transform: translateX(-16px); }
-    to { opacity: 1; transform: translateX(0); }
+    to { opacity: 1; transform: none; }
   }
   @keyframes shake {
     0%, 100% { transform: translateX(0); }

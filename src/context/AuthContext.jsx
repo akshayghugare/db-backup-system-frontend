@@ -28,13 +28,29 @@ export function AuthProvider({ children }) {
   }, [refreshUser]);
 
   useEffect(() => {
-    const onExpired = () => {
+    const onExpired = (event) => {
       setSession(null);
-      setNotice("Your session has ended. Sign in again.");
+      setNotice(event?.detail?.message || "Your session has ended. Sign in again.");
     };
     window.addEventListener(SESSION_EXPIRED_EVENT, onExpired);
     return () => window.removeEventListener(SESSION_EXPIRED_EVENT, onExpired);
   }, []);
+
+  // Approval / role changes made by an admin (on either side) show up when the window comes back into focus.
+  useEffect(() => {
+    let last = Date.now();
+    const onFocus = () => {
+      if (!readSession() || document.visibilityState === "hidden" || Date.now() - last < 15_000) return;
+      last = Date.now();
+      refreshUser().catch(() => undefined);
+    };
+    window.addEventListener("focus", onFocus);
+    document.addEventListener("visibilitychange", onFocus);
+    return () => {
+      window.removeEventListener("focus", onFocus);
+      document.removeEventListener("visibilitychange", onFocus);
+    };
+  }, [refreshUser]);
 
   useEffect(() => {
     const onAccessChanged = () => {

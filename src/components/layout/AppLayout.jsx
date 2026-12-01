@@ -3,7 +3,8 @@ import { NavLink, useLocation } from "react-router-dom";
 
 import { listUsers } from "../../api/admin.js";
 import { useAuth } from "../../context/AuthContext.jsx";
-import { ChevronRightIcon, CloseIcon, DatabaseIcon, LogOutIcon, MenuIcon, ShieldIcon, UsersIcon } from "../Icons.jsx";
+import { ChevronRightIcon, CloseIcon, CreditCardIcon, DatabaseIcon, LogOutIcon, MenuIcon, ShieldIcon, UsersIcon } from "../Icons.jsx";
+import FreeUsesPill from "../billing/FreeUsesPill.jsx";
 import { Avatar, BrandMark } from "../ui.jsx";
 import UserMenu from "../UserMenu.jsx";
 import DesktopDownloadButton from "../DesktopDownload.jsx";
@@ -36,6 +37,11 @@ function PageHeader({ eyebrow, title, subtitle, actions }) {
 /* User workspace: a single top navigation bar, centred content.       */
 /* ------------------------------------------------------------------ */
 
+const userTabClass = ({ isActive }) =>
+  `inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[12.5px] font-medium transition-colors ${
+    isActive ? "bg-accent/15 text-accent-soft" : "text-muted hover:bg-white/[0.04] hover:text-ink"
+  }`;
+
 export function UserLayout({ title, subtitle, actions, busy = false, children }) {
   return (
     <div className="min-h-screen">
@@ -49,11 +55,15 @@ export function UserLayout({ title, subtitle, actions, busy = false, children })
             </div>
           </div>
           <div className="hidden items-center gap-1 rounded-xl border border-line bg-panel/60 p-1 md:flex">
-            <span className="inline-flex items-center gap-1.5 rounded-lg bg-accent/15 px-3 py-1.5 text-[12.5px] font-medium text-accent-soft">
+            <NavLink to="/" end className={userTabClass}>
               <DatabaseIcon /> Workspace
-            </span>
+            </NavLink>
+            <NavLink to="/billing" className={userTabClass}>
+              <CreditCardIcon /> Plans &amp; billing
+            </NavLink>
           </div>
           <div className="flex items-center gap-2">
+            <FreeUsesPill />
             <DesktopDownloadButton className="hidden sm:inline-flex" />
             <UserMenu disabled={busy} />
           </div>
@@ -138,6 +148,17 @@ function SidebarContent({ pending, busy, onNavigate }) {
               </>
             )}
           </NavLink>
+          <NavLink to="/admin/billing" className={(state) => `${navClass(state)} mt-1`} onClick={onNavigate}>
+            {({ isActive }) => (
+              <>
+                {isActive && <span className="absolute -left-3 top-1/2 h-6 w-1 -translate-y-1/2 rounded-r-full bg-linear-to-b from-violet-400 to-fuchsia-400" />}
+                <span className={`inline-flex h-8 w-8 items-center justify-center rounded-lg ${isActive ? "bg-accent/25 text-violet-200" : "bg-raised text-faint group-hover:text-accent-soft"}`}>
+                  <CreditCardIcon size={15} />
+                </span>
+                Subscriptions &amp; revenue
+              </>
+            )}
+          </NavLink>
         </div>
       </nav>
 
@@ -168,7 +189,11 @@ export function AdminLayout({ title, subtitle, actions, busy = false, children }
   const pending = usePendingCount();
   const [mobileOpen, setMobileOpen] = useState(false);
   const location = useLocation();
-  const section = location.pathname.startsWith("/admin/users") ? "Users & access" : "Backup & Restore";
+  const section = location.pathname.startsWith("/admin/users")
+    ? "Users & access"
+    : location.pathname.startsWith("/admin/billing")
+      ? "Subscriptions & revenue"
+      : "Backup & Restore";
 
   return (
     <div className="min-h-screen">

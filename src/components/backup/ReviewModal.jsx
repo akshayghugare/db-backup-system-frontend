@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 
 import { AlertIcon, DatabaseIcon, DownloadIcon, ServerIcon, UploadIcon } from "../Icons.jsx";
+import Portal from "../Portal.jsx";
 
 function Endpoint({ tone, icon, role, name, host }) {
   const styles =
@@ -37,6 +38,7 @@ export default function ReviewModal({ from, to, overwrite, restoreTarget = "loca
   const toLabel = to.DB_NAME.trim();
 
   return (
+    <Portal>
     <div
       className="fixed inset-0 z-50 flex animate-fade-in items-center justify-center bg-[#05030b]/75 p-4 backdrop-blur-md"
       onMouseDown={(event) => event.target === event.currentTarget && onCancel()}
@@ -125,5 +127,6 @@ export default function ReviewModal({ from, to, overwrite, restoreTarget = "loca
         </div>
       </div>
     </div>
+    </Portal>
   );
 }
