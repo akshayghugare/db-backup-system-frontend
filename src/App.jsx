@@ -7,6 +7,7 @@ import AdminUsersPage from "./pages/AdminUsersPage.jsx";
 import BackupRestorePage from "./pages/BackupRestorePage.jsx";
 import BillingPage from "./pages/BillingPage.jsx";
 import CheckoutCompletePage from "./pages/CheckoutCompletePage.jsx";
+import GoogleDesktopSignInPage from "./pages/GoogleDesktopSignInPage.jsx";
 import LandingPage from "./pages/LandingPage.jsx";
 import LoginPage from "./pages/LoginPage.jsx";
 import RegisterPage from "./pages/RegisterPage.jsx";
@@ -35,6 +36,8 @@ export default function App() {
       <Route path="/subscription/success" element={<Navigate to="/billing" replace />} />
       {/* Browser page after paying from the desktop app — open to everyone (no sign-in in the browser needed). */}
       <Route path="/checkout/complete" element={<CheckoutCompletePage />} />
+      {/* Browser page for the desktop app's "Continue with Google" — open to everyone, signs in the app, not this browser. */}
+      <Route path="/auth/google/desktop" element={<GoogleDesktopSignInPage />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );

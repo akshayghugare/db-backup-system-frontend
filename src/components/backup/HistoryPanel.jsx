@@ -2,9 +2,10 @@ import { Fragment, useCallback, useEffect, useState } from "react";
 
 import { listHistory } from "../../api/backup.js";
 import { formatBytes, formatDuration, formatNumber, isRestoreHostAllowed } from "../../utils/format.js";
-import { ChevronDownIcon, ChevronRightIcon, HistoryIcon, SearchIcon, SpinnerIcon } from "../Icons.jsx";
+import { ChevronDownIcon, ChevronRightIcon, HistoryIcon, LockIcon, SearchIcon, ShieldIcon, SpinnerIcon, UsersIcon } from "../Icons.jsx";
 import { Avatar, EmptyState, SkeletonRows, StatusPill } from "../ui.jsx";
 import { useI18n, useT } from "../../i18n/I18nContext.jsx";
+import { useAuth } from "../../context/AuthContext.jsx";
 
 const PAGE_SIZE = 10;
 
@@ -133,7 +134,10 @@ function EntryDetails({ entry }) {
 
 export default function HistoryPanel({ refreshKey }) {
   const { t, locale } = useI18n();
-  const [scope, setScope] = useState("all");
+  const { isAdmin: isAdminAccount } = useAuth();
+  // Regular users only ever get their own runs (the server enforces it); admins start with everyone's.
+  const [scope, setScope] = useState(isAdminAccount ? "all" : "mine");
+  const [userId, setUserId] = useState("");
   const [status, setStatus] = useState("");
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState("");
@@ -147,13 +151,13 @@ export default function HistoryPanel({ refreshKey }) {
     setLoading(true);
     setError(null);
     try {
-      setData(await listHistory({ scope, status, search: query, limit: PAGE_SIZE, offset }));
+      setData(await listHistory({ scope: isAdminAccount ? scope : "mine", userId: isAdminAccount && scope === "all" ? userId : "", status, search: query, limit: PAGE_SIZE, offset }));
     } catch (err) {
       setError(err.message);
     } finally {
       setLoading(false);
     }
-  }, [scope, status, query, offset]);
+  }, [isAdminAccount, scope, userId, status, query, offset]);
 
   useEffect(() => {
     void load();
@@ -167,6 +171,12 @@ export default function HistoryPanel({ refreshKey }) {
     return () => window.clearTimeout(timer);
   }, [search]);
 
+  // The server says what it actually returned; trust it over the local role.
+  const isAdmin = data?.viewer ? data.viewer.is_admin : isAdminAccount;
+  const showRunBy = isAdmin;
+  const columns = showRunBy ? 8 : 7;
+  const filtered = Boolean(status || query || (isAdmin && (scope === "mine" || userId)));
+  const runUsers = data?.users ?? [];
   const total = data?.total ?? 0;
   const page = Math.floor(offset / PAGE_SIZE) + 1;
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
@@ -183,28 +193,65 @@ export default function HistoryPanel({ refreshKey }) {
               {t("History")}
               {loading && <SpinnerIcon className="text-accent-soft" />}
             </h2>
-            <p className="text-[12px] text-muted">{t("What was backed up, and where it was restored")}</p>
+            <p className="flex flex-wrap items-center gap-1.5 text-[12px] text-muted">
+              {isAdmin ? (
+                <>
+                  <span className="inline-flex items-center gap-1 rounded-md bg-amber-500/10 px-1.5 py-px text-[10.5px] font-semibold text-amber-300 ring-1 ring-inset ring-amber-400/30">
+                    <ShieldIcon size={10} /> {t("Admin")}
+                  </span>
+                  {scope === "mine" ? t("Your own operations") : userId ? t("Operations by the selected user") : t("Every user's backups and restores")}
+                </>
+              ) : (
+                <>
+                  <LockIcon size={11} className="text-faint" />
+                  {t("Your backups and restores — only you and admins can see them")}
+                </>
+              )}
+            </p>
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="segmented">
-            {[
-              ["all", "Everyone"],
-              ["mine", "Only mine"],
-            ].map(([value, label]) => (
-              <button
-                key={value}
-                type="button"
-                aria-pressed={scope === value}
-                onClick={() => {
-                  setScope(value);
+        <div className="flex w-full flex-wrap items-center gap-2 lg:w-auto">
+          {isAdmin && (
+            <div className="segmented">
+              {[
+                ["all", "Everyone"],
+                ["mine", "Only mine"],
+              ].map(([value, label]) => (
+                <button
+                  key={value}
+                  type="button"
+                  aria-pressed={scope === value}
+                  onClick={() => {
+                    setScope(value);
+                    setOffset(0);
+                  }}
+                >
+                  {t(label)}
+                </button>
+              ))}
+            </div>
+          )}
+          {isAdmin && scope === "all" && runUsers.length > 0 && (
+            <span className="relative block">
+              <UsersIcon className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-faint" />
+              <select
+                value={userId}
+                onChange={(e) => {
+                  setUserId(e.target.value);
                   setOffset(0);
                 }}
+                className="field h-9 w-auto max-w-[220px] ps-8 pe-8 text-xs"
+                aria-label={t("Filter by user")}
               >
-                {t(label)}
-              </button>
-            ))}
-          </div>
+                <option value="">{t("All users")}</option>
+                {runUsers.map((user) => (
+                  <option key={user.id} value={user.id}>
+                    {user.name} · {user.email} ({user.runs})
+                  </option>
+                ))}
+              </select>
+            </span>
+          )}
           <select
             value={status}
             onChange={(e) => {
@@ -220,14 +267,15 @@ export default function HistoryPanel({ refreshKey }) {
             <option value="IN_PROGRESS">{t("In Progress")}</option>
             <option value="PENDING">{t("Processing")}</option>
           </select>
-          <span className="relative block">
+          <span className="relative block min-w-0 flex-1 sm:flex-none">
             <SearchIcon className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-faint" />
             <input
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder={t("Search database, host, user…")}
-              className="field h-9 w-60 ps-9 text-xs"
+              placeholder={isAdmin ? t("Search database, host, user…") : t("Search database or host…")}
+              aria-label={t("Search history")}
+              className="field h-9 w-full ps-9 text-xs sm:w-60"
             />
           </span>
         </div>
@@ -235,8 +283,57 @@ export default function HistoryPanel({ refreshKey }) {
 
       {error && <p className="animate-fade-in border-b border-line px-5 py-3 text-[13px] text-rose-400">{error}</p>}
 
-      <div className="overflow-x-auto">
-        <table className="data-table w-full min-w-[900px] text-[13px]">
+      {/* Phones: cards */}
+      <ul className="divide-y divide-line md:hidden">
+        {!data && loading &&
+          [0, 1, 2].map((row) => (
+            <li key={row} className="space-y-2 px-4 py-4">
+              <div className="skeleton h-3.5 w-1/3" />
+              <div className="skeleton h-3.5 w-2/3" />
+            </li>
+          ))}
+        {data?.items.map((entry, index) => {
+          const open = expanded === entry.id;
+          return (
+            <li key={entry.id} className="animate-fade-in" style={{ animationDelay: `${index * 30}ms` }}>
+              <button
+                type="button"
+                aria-expanded={open}
+                onClick={() => setExpanded((current) => (current === entry.id ? null : entry.id))}
+                className={`w-full px-4 py-3.5 text-start transition-colors ${open ? "bg-violet-500/[0.07]" : "active:bg-raised/50"}`}
+              >
+                <span className="flex items-center justify-between gap-2">
+                  <StatusPill status={entry.status} label={t(entry.status_label)} />
+                  <span className="text-[11px] text-faint">{new Date(entry.created_at).toLocaleString(locale)}</span>
+                </span>
+                <span className="mt-2 block truncate text-[13px]">
+                  <span className="font-semibold text-sky-200">{entry.backup_from.database}</span>
+                  <span className="mx-1.5 text-accent-soft rtl:inline-block rtl:rotate-180">→</span>
+                  <span className="font-semibold text-fuchsia-200">{entry.restore_to.database}</span>
+                  <TargetBadge host={entry.restore_to.host} />
+                </span>
+                <span className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11.5px] text-faint">
+                  <span>{entry.mode === "SELECTED" ? t("Selected ({count})", { count: entry.selected_tables.length }) : t("Full")}</span>
+                  {entry.rows_copied !== null && <span>{t("{count} rows", { count: formatNumber(entry.rows_copied) })}</span>}
+                  {entry.duration_ms !== null && <span>{formatDuration(entry.duration_ms)}</span>}
+                  {showRunBy && <span className="truncate">{entry.run_by.name}</span>}
+                </span>
+              </button>
+              {open && <EntryDetails entry={entry} />}
+            </li>
+          );
+        })}
+        {data && data.items.length === 0 && (
+          <li>
+            <EmptyState icon={<HistoryIcon size={20} />} title={filtered ? t("No operations match these filters") : t("No operations yet")}>
+              {filtered ? t("Try a different status, search or scope.") : t("Your first backup & restore will show up here with full details.")}
+            </EmptyState>
+          </li>
+        )}
+      </ul>
+
+      <div className="hidden overflow-x-auto md:block">
+        <table className={`data-table w-full text-[13px] ${showRunBy ? "min-w-[900px]" : "min-w-[760px]"}`}>
           <thead>
             <tr>
               <th className="w-8" />
@@ -246,11 +343,11 @@ export default function HistoryPanel({ refreshKey }) {
               <th>{t("Mode")}</th>
               <th className="text-end">{t("Data copied")}</th>
               <th className="text-end">{t("Duration")}</th>
-              <th>{t("Run by")}</th>
+              {showRunBy && <th>{t("Run by")}</th>}
             </tr>
           </thead>
           <tbody>
-            {!data && loading && <SkeletonRows rows={5} cols={8} />}
+            {!data && loading && <SkeletonRows rows={5} cols={columns} />}
             {data?.items.map((entry, index) => {
               const open = expanded === entry.id;
               return (
@@ -300,6 +397,7 @@ export default function HistoryPanel({ refreshKey }) {
                       {entry.bytes_copied ? <span className="block text-[11px] text-faint">{formatBytes(entry.bytes_copied)}</span> : null}
                     </td>
                     <td className="text-end tabular-nums text-muted">{entry.duration_ms === null ? "—" : formatDuration(entry.duration_ms)}</td>
+                    {showRunBy && (
                     <td>
                       <span className="flex items-center gap-2">
                         <Avatar name={entry.run_by.name} size="sm" />
@@ -309,10 +407,11 @@ export default function HistoryPanel({ refreshKey }) {
                         </span>
                       </span>
                     </td>
+                    )}
                   </tr>
                   {open && (
                     <tr className="border-t border-line">
-                      <td colSpan={8} className="p-0">
+                      <td colSpan={columns} className="p-0">
                         <EntryDetails entry={entry} />
                       </td>
                     </tr>
@@ -322,9 +421,9 @@ export default function HistoryPanel({ refreshKey }) {
             })}
             {data && data.items.length === 0 && (
               <tr>
-                <td colSpan={8} className="p-0">
-                  <EmptyState icon={<HistoryIcon size={20} />} title={status || query || scope === "mine" ? t("No operations match these filters") : t("No operations yet")}>
-                    {status || query || scope === "mine"
+                <td colSpan={columns} className="p-0">
+                  <EmptyState icon={<HistoryIcon size={20} />} title={filtered ? t("No operations match these filters") : t("No operations yet")}>
+                    {filtered
                       ? t("Try a different status, search or scope.")
                       : t("Your first backup & restore will show up here with full details.")}
                   </EmptyState>
@@ -336,7 +435,7 @@ export default function HistoryPanel({ refreshKey }) {
       </div>
 
       {total > PAGE_SIZE && (
-        <div className="flex items-center justify-between gap-2 border-t border-line px-5 py-3 text-xs text-muted">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line px-4 py-3 text-xs text-muted sm:px-5">
           <span>
             {withSlots(t("{count} operations · page {page} of {pages}", { page, pages }), {
               count: <strong className="text-ink">{formatNumber(total)}</strong>,

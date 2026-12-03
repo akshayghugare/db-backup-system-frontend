@@ -4,6 +4,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { fetchConfig } from "../api/backup.js";
 import { requestJson } from "../api/client.js";
 import AuthLayout, { FormError } from "../components/AuthLayout.jsx";
+import GoogleSignInSection from "../components/GoogleSignIn.jsx";
 import { SpinnerIcon, UserIcon } from "../components/Icons.jsx";
 import { Alert, Field, PasswordInput } from "../components/ui.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
@@ -92,6 +93,10 @@ export default function RegisterPage() {
           {t("Registration is turned off on this server. Ask the administrator for an account.")}
         </Alert>
       ) : (
+        <>
+        <div className="mb-4">
+          <GoogleSignInSection mode="register" disabled={submitting} onSignedIn={() => navigate("/", { replace: true })} onError={setError} />
+        </div>
         <form onSubmit={submit} className="space-y-4" noValidate>
           <FormError message={error} />
           <Field label={t("Name")}>
@@ -129,6 +134,7 @@ export default function RegisterPage() {
             {submitting ? t("Creating account…") : t("Create account")}
           </button>
         </form>
+        </>
       )}
     </AuthLayout>
   );

@@ -9,14 +9,15 @@ import { JobCompleted, JobFailed } from "../components/backup/JobResult.jsx";
 import HistoryPanel from "../components/backup/HistoryPanel.jsx";
 import ReviewModal from "../components/backup/ReviewModal.jsx";
 import TablePicker, { requiredParents } from "../components/backup/TablePicker.jsx";
-import { AlertIcon, CheckIcon, DatabaseIcon, DownloadIcon, LockIcon, SpinnerIcon, UploadIcon } from "../components/Icons.jsx";
+import { AlertIcon, BookmarkIcon, CheckIcon, DatabaseIcon, DownloadIcon, LockIcon, SpinnerIcon, UploadIcon } from "../components/Icons.jsx";
 import AppLayout from "../components/layout/AppLayout.jsx";
 import DesktopDownloadButton from "../components/DesktopDownload.jsx";
 import PendingApproval from "../components/PendingApproval.jsx";
-import { Alert, BrandLoader, Field, StepBadge } from "../components/ui.jsx";
+import { Alert, BrandLoader, Field, StepBadge, Toggle } from "../components/ui.jsx";
 import UpgradeCard from "../components/billing/UpgradeCard.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
 import { useBilling } from "../context/BillingContext.jsx";
+import useSavedConnections from "../hooks/useSavedConnections.js";
 import { EMPTY_FORM, formatNumber, isRestoreHostAllowed, toPayload, validateCredentials } from "../utils/format.js";
 import { translate, useT } from "../i18n/I18nContext.jsx";
 
@@ -202,6 +203,8 @@ function BackupRestoreWorkspace() {
   const [remoteAck, setRemoteAck] = useState(false);
   const pollRef = useRef(null);
   const statusRef = useRef(null);
+  // The user's saved connections (shared by both panels) and the "remember" preference.
+  const saved = useSavedConnections();
 
   const running = isActive(job);
   const locked = running || starting;
@@ -402,6 +405,8 @@ function BackupRestoreWorkspace() {
       setNow(Date.now());
       setJob(created);
       refreshJobs();
+      // Remember both connections for next time (encrypted, only for this account) — never blocks or fails the run.
+      void saved.rememberRun(from, to);
     } catch (error) {
       if (ACTIVATION_REASONS.includes(error.code)) {
         await Promise.resolve(refreshPlan?.()).catch(() => undefined);
@@ -442,7 +447,7 @@ function BackupRestoreWorkspace() {
       subtitle={
         <>
           {t(
-            "Make a complete copy of one PostgreSQL database inside another — structure, tables, relationships, indexes, constraints, sequences and every record. It only runs when you press the button. The details you type are used for this one run and are not saved.",
+            "Make a complete copy of one PostgreSQL database inside another — structure, tables, relationships, indexes, constraints, sequences and every record. It only runs when you press the button. Connection details are only saved to your account if you choose to remember them — passwords are stored encrypted.",
           )}
         </>
       }
@@ -479,7 +484,7 @@ function BackupRestoreWorkspace() {
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
         <div className="@container min-w-0 space-y-6">
           <div className="grid items-stretch gap-6 @3xl:grid-cols-2">
-            <CredentialsPanel side="from" form={from} onChange={changeFrom} disabled={locked} restoreNotLocalMessage={notLocalMessage} />
+            <CredentialsPanel side="from" form={from} onChange={changeFrom} disabled={locked} restoreNotLocalMessage={notLocalMessage} saved={saved} />
             <CredentialsPanel
               side="to"
               form={to}
@@ -490,6 +495,7 @@ function BackupRestoreWorkspace() {
               target={restoreTarget}
               onTargetChange={changeTarget}
               localUnavailableMessage={restoreUnavailable}
+              saved={saved}
             />
           </div>
 
@@ -597,6 +603,21 @@ function BackupRestoreWorkspace() {
                     </span>
                   </span>
                 </label>
+              )}
+
+              {!saved.unavailable && saved.enabled && (
+                <div className="flex items-center justify-between gap-3 rounded-xl border border-line bg-field/40 px-3 py-2.5">
+                  <span className="flex min-w-0 items-start gap-2.5">
+                    <BookmarkIcon size={14} className="mt-0.5 text-accent-soft" />
+                    <span className="min-w-0">
+                      <span className="block text-[12.5px] font-medium text-ink">{t("Remember these connections")}</span>
+                      <span className="block text-[11px] leading-snug text-faint">
+                        {t("Saved to your account (password encrypted) so you can pick them next time — on the website and in the desktop app.")}
+                      </span>
+                    </span>
+                  </span>
+                  <Toggle checked={saved.remember} onChange={saved.setRemember} disabled={locked} label={t("Remember these connections")} />
+                </div>
               )}
 
               {warning && !running && (

@@ -1,0 +1,263 @@
+// Translations for: "Paste .env" credentials, saved connections, user-based history, and "Continue with Google".
+export default {
+  ar: {
+    // Paste .env
+    "not found": "غير موجود",
+    "(empty)": "(فارغ)",
+    "from {name}": "من {name}",
+    "found": "موجود",
+    "default": "افتراضي",
+    "missing": "ناقص",
+    "The text is too long (at most 64 KB).": "النص طويل جدًا (64 كيلوبايت كحد أقصى).",
+    "{name} is too large (at most 64 KB).": "{name} كبير جدًا (64 كيلوبايت كحد أقصى).",
+    "Loaded {name}": "تم تحميل {name}",
+    "Could not read {name}.": "تعذّرت قراءة {name}.",
+    "The clipboard is empty.": "الحافظة فارغة.",
+    "Pasted from the clipboard": "تم اللصق من الحافظة",
+    "Clipboard access was blocked — click in the box and press Ctrl+V (⌘V on Mac) instead.":
+      "تم حظر الوصول إلى الحافظة — انقر داخل المربع واضغط Ctrl+V (أو ⌘V على Mac) بدلًا من ذلك.",
+    "Paste {side} credentials": "لصق بيانات اتصال {side}",
+    "Copy the example, replace the values with your own, and paste everything here. It is read in your browser — the text itself is never saved or sent.":
+      "انسخ المثال، واستبدل القيم بقيمك، ثم الصق كل شيء هنا. تتم القراءة في متصفحك — لا يُحفظ النص نفسه ولا يُرسل أبدًا.",
+    "Test the connection after filling": "اختبار الاتصال بعد التعبئة",
+    "Ctrl+Enter": "Ctrl+Enter",
+    "Fill fields": "تعبئة الحقول",
+    "Example — all the keys you need": "مثال — كل المفاتيح التي تحتاجها",
+    "Copy example": "نسخ المثال",
+    "Example inserted — now replace the values": "تم إدراج المثال — استبدل القيم الآن",
+    "Use as starting point": "استخدامه كنقطة بداية",
+    "Your configuration": "إعداداتك",
+    "Paste from clipboard": "لصق من الحافظة",
+    "Choose a file": "اختيار ملف",
+    "Also accepted: DATABASE_URL=postgres://…, PGHOST / PGUSER / POSTGRES_PASSWORD…, export KEY=…, quotes, # comments, or a JSON object. Drop a .env file onto the box to load it.":
+      "مقبول أيضًا: ‎DATABASE_URL=postgres://…‎ و PGHOST / PGUSER / POSTGRES_PASSWORD… و export KEY=… والاقتباسات وتعليقات # أو كائن JSON. أفلِت ملف ‎.env‎ على المربع لتحميله.",
+    "Detected": "ما تم اكتشافه",
+    "{found} of {total} keys found": "تم العثور على {found} من {total} مفاتيح",
+    "Not in the text, a default is used: {keys}": "غير موجود في النص، تُستخدم قيمة افتراضية: {keys}",
+    "Ignored (not database settings): {keys}": "تم تجاهلها (ليست إعدادات قاعدة بيانات): {keys}",
+    "This host is not this computer, so Restore TO will switch to \"Deployed database\".":
+      "هذا المضيف ليس هذا الحاسوب، لذا سيتحوّل «الاستعادة إلى» إلى «قاعدة بيانات منشورة».",
+    "This host is this computer, so Restore TO will switch to \"Local database\".":
+      "هذا المضيف هو هذا الحاسوب، لذا سيتحوّل «الاستعادة إلى» إلى «قاعدة بيانات محلية».",
+    "Looks good — press Fill fields (or Ctrl+Enter).": "يبدو جيدًا — اضغط «تعبئة الحقول» (أو Ctrl+Enter).",
+    "Line {line} is not KEY=VALUE": "السطر {line} ليس بالشكل KEY=VALUE",
+    "Line {line}: the closing quote is missing": "السطر {line}: علامة الاقتباس الختامية مفقودة",
+    "{name} is not a valid postgres:// connection URL": "{name} ليس رابط اتصال postgres:// صالحًا",
+    "{name} appears more than once — the last value is used": "{name} يظهر أكثر من مرة — تُستخدم القيمة الأخيرة",
+    "{name} must be true or false (got \"{value}\")": "يجب أن يكون {name} إما true أو false (القيمة: \"{value}\")",
+    "No database settings found. Use keys like DB_HOST, DB_NAME, DB_USER and DB_PASSWORD.":
+      "لم يتم العثور على إعدادات قاعدة بيانات. استخدم مفاتيح مثل DB_HOST و DB_NAME و DB_USER و DB_PASSWORD.",
+
+    // Saved connections
+    "Save": "حفظ",
+    "no password": "بدون كلمة مرور",
+    "Used {when}": "استُخدم {when}",
+    "Saved {when}": "حُفظ {when}",
+    "{count} times": "{count} مرات",
+    "Rename {name}": "إعادة تسمية {name}",
+    "Rename": "إعادة تسمية",
+    "Delete {name}": "حذف {name}",
+    "Delete": "حذف",
+    "Use": "استخدام",
+    "Delete this saved connection? The database itself is not affected.": "حذف هذا الاتصال المحفوظ؟ لن تتأثر قاعدة البيانات نفسها.",
+    "Keep": "إبقاء",
+    "Saved as \"{name}\"": "تم الحفظ باسم \"{name}\"",
+    "Saved connections": "الاتصالات المحفوظة",
+    "Pick one to fill {side}. Only you can see these. Passwords are stored encrypted and are only filled in when you pick a connection.":
+      "اختر اتصالًا لتعبئة {side}. لا يراها أحد غيرك. تُخزَّن كلمات المرور مشفّرة ولا تُعبّأ إلا عند اختيار الاتصال.",
+    "Saving connections is not set up on this server. An admin must set CREDENTIALS_SECRET (or JWT_SECRET) on the server.":
+      "حفظ الاتصالات غير مُعدّ على هذا الخادم. يجب على المسؤول ضبط CREDENTIALS_SECRET (أو JWT_SECRET) على الخادم.",
+    "Search name, host, database…": "ابحث بالاسم أو المضيف أو قاعدة البيانات…",
+    "Search saved connections": "البحث في الاتصالات المحفوظة",
+    "No saved connections yet": "لا توجد اتصالات محفوظة بعد",
+    "Connections are saved when you run a backup with \"Remember these connections\" on, or when you press Save below.":
+      "تُحفظ الاتصالات عند تشغيل نسخ احتياطي مع تفعيل «تذكّر هذه الاتصالات»، أو عند الضغط على «حفظ» أدناه.",
+    "No saved connection matches \"{query}\".": "لا يوجد اتصال محفوظ يطابق \"{query}\".",
+    "Save the current {side} details": "حفظ بيانات {side} الحالية",
+    "Name (optional), e.g. Staging": "الاسم (اختياري)، مثل Staging",
+    "Fill in the host, database name and user name first.": "املأ المضيف واسم قاعدة البيانات واسم المستخدم أولًا.",
+    "Picking a deployed connection switches Restore TO to \"Deployed database\".": "اختيار اتصال منشور يحوّل «الاستعادة إلى» إلى «قاعدة بيانات منشورة».",
+    "Filled from the pasted configuration.": "تمت التعبئة من الإعدادات الملصقة.",
+    "Filled from \"{name}\", but its saved password can no longer be read — type the password and save it again.":
+      "تمت التعبئة من \"{name}\"، لكن تعذّرت قراءة كلمة المرور المحفوظة — اكتب كلمة المرور واحفظه مجددًا.",
+    "Filled from \"{name}\" — no password is saved, type it if the database needs one.":
+      "تمت التعبئة من \"{name}\" — لا توجد كلمة مرور محفوظة، اكتبها إن كانت قاعدة البيانات تتطلبها.",
+    "Filled from \"{name}\".": "تمت التعبئة من \"{name}\".",
+    "Saved to your connections as \"{name}\".": "تم الحفظ في اتصالاتك باسم \"{name}\".",
+    "Paste .env": "لصق ‎.env",
+    "Recent connections": "الاتصالات الأخيرة",
+    "Recent:": "الأخيرة:",
+    "Remember these connections": "تذكّر هذه الاتصالات",
+    "Saved to your account (password encrypted) so you can pick them next time — on the website and in the desktop app.":
+      "تُحفظ في حسابك (كلمة المرور مشفّرة) لتختارها في المرة القادمة — على الموقع وفي تطبيق سطح المكتب.",
+    "Make a complete copy of one PostgreSQL database inside another — structure, tables, relationships, indexes, constraints, sequences and every record. It only runs when you press the button. Connection details are only saved to your account if you choose to remember them — passwords are stored encrypted.":
+      "أنشئ نسخة كاملة من قاعدة بيانات PostgreSQL داخل أخرى — البنية والجداول والعلاقات والفهارس والقيود والتسلسلات وكل سجل. لا يعمل إلا عند الضغط على الزر. لا تُحفظ بيانات الاتصال في حسابك إلا إذا اخترت تذكّرها — وتُخزَّن كلمات المرور مشفّرة.",
+
+    // History
+    "Your own operations": "عملياتك فقط",
+    "Operations by the selected user": "عمليات المستخدم المحدد",
+    "Every user's backups and restores": "النسخ الاحتياطية والاستعادات لجميع المستخدمين",
+    "Your backups and restores — only you and admins can see them": "نسخك الاحتياطية واستعاداتك — لا يراها إلا أنت والمسؤولون",
+    "Filter by user": "التصفية حسب المستخدم",
+    "All users": "كل المستخدمين",
+    "Search database or host…": "ابحث عن قاعدة بيانات أو مضيف…",
+    "Search history": "البحث في السجل",
+
+    // Google
+    "Continue with Google": "المتابعة باستخدام Google",
+    "Sign up with Google": "التسجيل باستخدام Google",
+    "or use your email": "أو استخدم بريدك الإلكتروني",
+    "or sign up with email": "أو سجّل بالبريد الإلكتروني",
+    "The Google sign-in timed out. Try again.": "انتهت مهلة تسجيل الدخول عبر Google. حاول مجددًا.",
+    "Finish signing in with Google in your browser": "أكمل تسجيل الدخول عبر Google في متصفحك",
+    "The browser page must show this code:": "يجب أن تعرض صفحة المتصفح هذا الرمز:",
+    "Open the browser again": "فتح المتصفح مجددًا",
+    "Opens your browser to sign in with Google, then returns here.": "يفتح متصفحك لتسجيل الدخول عبر Google، ثم يعود إلى هنا.",
+    "Sign in to the desktop app": "تسجيل الدخول إلى تطبيق سطح المكتب",
+    "Sign in with Google here — the DB Backup & Restore desktop app on this computer then signs you in.":
+      "سجّل الدخول عبر Google هنا — ثم يسجّل تطبيق DB Backup & Restore على هذا الحاسوب دخولك.",
+    "This sign-in link is not valid. Start again from the desktop app.": "رابط تسجيل الدخول هذا غير صالح. ابدأ من جديد من تطبيق سطح المكتب.",
+    "You're signed in to the desktop app": "تم تسجيل دخولك إلى تطبيق سطح المكتب",
+    "new account created": "تم إنشاء حساب جديد",
+    "You can close this tab and go back to the app.": "يمكنك إغلاق هذه الصفحة والعودة إلى التطبيق.",
+    "Code shown in your desktop app": "الرمز المعروض في تطبيق سطح المكتب",
+    "Only continue if the desktop app on your computer shows this same code. If you did not just press \"Continue with Google\" in the app, close this page.":
+      "لا تتابع إلا إذا كان تطبيق سطح المكتب على حاسوبك يعرض الرمز نفسه. إن لم تضغط للتو على «المتابعة باستخدام Google» في التطبيق، فأغلق هذه الصفحة.",
+    "Google sign-in is not set up on this server.": "تسجيل الدخول عبر Google غير مُعدّ على هذا الخادم.",
+    "This account signs in with Google. Use \"Continue with Google\".": "هذا الحساب يسجّل الدخول عبر Google. استخدم «المتابعة باستخدام Google».",
+    "This email is already linked to a different Google account. Sign in with that Google account or with your password.":
+      "هذا البريد مرتبط بالفعل بحساب Google آخر. سجّل الدخول بذلك الحساب أو بكلمة مرورك.",
+    "The Google sign-in could not be verified. Try again.": "تعذّر التحقق من تسجيل الدخول عبر Google. حاول مجددًا.",
+    "The Google sign-in expired. Try again.": "انتهت صلاحية تسجيل الدخول عبر Google. حاول مجددًا.",
+  },
+  hi: {
+    // Paste .env
+    "not found": "नहीं मिला",
+    "(empty)": "(खाली)",
+    "from {name}": "{name} से",
+    "found": "मिला",
+    "default": "डिफ़ॉल्ट",
+    "missing": "गायब",
+    "The text is too long (at most 64 KB).": "टेक्स्ट बहुत लंबा है (अधिकतम 64 KB)।",
+    "{name} is too large (at most 64 KB).": "{name} बहुत बड़ी है (अधिकतम 64 KB)।",
+    "Loaded {name}": "{name} लोड हुई",
+    "Could not read {name}.": "{name} पढ़ी नहीं जा सकी।",
+    "The clipboard is empty.": "क्लिपबोर्ड खाली है।",
+    "Pasted from the clipboard": "क्लिपबोर्ड से पेस्ट किया गया",
+    "Clipboard access was blocked — click in the box and press Ctrl+V (⌘V on Mac) instead.":
+      "क्लिपबोर्ड एक्सेस ब्लॉक है — बॉक्स में क्लिक करके Ctrl+V (Mac पर ⌘V) दबाएँ।",
+    "Paste {side} credentials": "{side} क्रेडेंशियल पेस्ट करें",
+    "Copy the example, replace the values with your own, and paste everything here. It is read in your browser — the text itself is never saved or sent.":
+      "उदाहरण कॉपी करें, मानों को अपने मानों से बदलें, और सब कुछ यहाँ पेस्ट करें। इसे आपके ब्राउज़र में पढ़ा जाता है — टेक्स्ट कभी सेव या भेजा नहीं जाता।",
+    "Test the connection after filling": "भरने के बाद कनेक्शन टेस्ट करें",
+    "Ctrl+Enter": "Ctrl+Enter",
+    "Fill fields": "फ़ील्ड भरें",
+    "Example — all the keys you need": "उदाहरण — सभी ज़रूरी keys",
+    "Copy example": "उदाहरण कॉपी करें",
+    "Example inserted — now replace the values": "उदाहरण डाला गया — अब मान बदलें",
+    "Use as starting point": "शुरुआत के रूप में उपयोग करें",
+    "Your configuration": "आपका कॉन्फ़िगरेशन",
+    "Paste from clipboard": "क्लिपबोर्ड से पेस्ट करें",
+    "Choose a file": "फ़ाइल चुनें",
+    "Also accepted: DATABASE_URL=postgres://…, PGHOST / PGUSER / POSTGRES_PASSWORD…, export KEY=…, quotes, # comments, or a JSON object. Drop a .env file onto the box to load it.":
+      "यह भी मान्य है: DATABASE_URL=postgres://…, PGHOST / PGUSER / POSTGRES_PASSWORD…, export KEY=…, कोट्स, # कमेंट्स, या JSON ऑब्जेक्ट। लोड करने के लिए .env फ़ाइल बॉक्स पर छोड़ें।",
+    "Detected": "पहचाना गया",
+    "{found} of {total} keys found": "{total} में से {found} keys मिलीं",
+    "Not in the text, a default is used: {keys}": "टेक्स्ट में नहीं है, डिफ़ॉल्ट उपयोग होगा: {keys}",
+    "Ignored (not database settings): {keys}": "अनदेखा किया गया (डेटाबेस सेटिंग नहीं): {keys}",
+    "This host is not this computer, so Restore TO will switch to \"Deployed database\".":
+      "यह होस्ट यह कंप्यूटर नहीं है, इसलिए Restore TO \"Deployed database\" पर बदल जाएगा।",
+    "This host is this computer, so Restore TO will switch to \"Local database\".":
+      "यह होस्ट यही कंप्यूटर है, इसलिए Restore TO \"Local database\" पर बदल जाएगा।",
+    "Looks good — press Fill fields (or Ctrl+Enter).": "सब ठीक है — \"फ़ील्ड भरें\" दबाएँ (या Ctrl+Enter)।",
+    "Line {line} is not KEY=VALUE": "पंक्ति {line} KEY=VALUE नहीं है",
+    "Line {line}: the closing quote is missing": "पंक्ति {line}: बंद करने वाला कोट गायब है",
+    "{name} is not a valid postgres:// connection URL": "{name} मान्य postgres:// कनेक्शन URL नहीं है",
+    "{name} appears more than once — the last value is used": "{name} एक से अधिक बार है — आखिरी मान उपयोग होगा",
+    "{name} must be true or false (got \"{value}\")": "{name} true या false होना चाहिए (मिला \"{value}\")",
+    "No database settings found. Use keys like DB_HOST, DB_NAME, DB_USER and DB_PASSWORD.":
+      "कोई डेटाबेस सेटिंग नहीं मिली। DB_HOST, DB_NAME, DB_USER और DB_PASSWORD जैसी keys उपयोग करें।",
+
+    // Saved connections
+    "Save": "सेव करें",
+    "no password": "पासवर्ड नहीं",
+    "Used {when}": "{when} उपयोग हुआ",
+    "Saved {when}": "{when} सेव हुआ",
+    "{count} times": "{count} बार",
+    "Rename {name}": "{name} का नाम बदलें",
+    "Rename": "नाम बदलें",
+    "Delete {name}": "{name} हटाएँ",
+    "Delete": "हटाएँ",
+    "Use": "उपयोग करें",
+    "Delete this saved connection? The database itself is not affected.": "यह सेव किया गया कनेक्शन हटाएँ? डेटाबेस पर कोई असर नहीं पड़ेगा।",
+    "Keep": "रखें",
+    "Saved as \"{name}\"": "\"{name}\" नाम से सेव हुआ",
+    "Saved connections": "सेव किए गए कनेक्शन",
+    "Pick one to fill {side}. Only you can see these. Passwords are stored encrypted and are only filled in when you pick a connection.":
+      "{side} भरने के लिए एक चुनें। इन्हें केवल आप देख सकते हैं। पासवर्ड एन्क्रिप्टेड रखे जाते हैं और कनेक्शन चुनने पर ही भरे जाते हैं।",
+    "Saving connections is not set up on this server. An admin must set CREDENTIALS_SECRET (or JWT_SECRET) on the server.":
+      "इस सर्वर पर कनेक्शन सेव करना सेट नहीं है। एडमिन को सर्वर पर CREDENTIALS_SECRET (या JWT_SECRET) सेट करना होगा।",
+    "Search name, host, database…": "नाम, होस्ट, डेटाबेस खोजें…",
+    "Search saved connections": "सेव किए गए कनेक्शन खोजें",
+    "No saved connections yet": "अभी कोई सेव किया गया कनेक्शन नहीं",
+    "Connections are saved when you run a backup with \"Remember these connections\" on, or when you press Save below.":
+      "\"इन कनेक्शनों को याद रखें\" चालू रखकर बैकअप चलाने पर, या नीचे \"सेव करें\" दबाने पर कनेक्शन सेव होते हैं।",
+    "No saved connection matches \"{query}\".": "\"{query}\" से कोई सेव किया गया कनेक्शन मेल नहीं खाता।",
+    "Save the current {side} details": "मौजूदा {side} विवरण सेव करें",
+    "Name (optional), e.g. Staging": "नाम (वैकल्पिक), जैसे Staging",
+    "Fill in the host, database name and user name first.": "पहले होस्ट, डेटाबेस नाम और यूज़र नाम भरें।",
+    "Picking a deployed connection switches Restore TO to \"Deployed database\".": "डिप्लॉय किया गया कनेक्शन चुनने पर Restore TO \"Deployed database\" पर बदल जाता है।",
+    "Filled from the pasted configuration.": "पेस्ट किए गए कॉन्फ़िगरेशन से भरा गया।",
+    "Filled from \"{name}\", but its saved password can no longer be read — type the password and save it again.":
+      "\"{name}\" से भरा गया, लेकिन सेव किया गया पासवर्ड अब पढ़ा नहीं जा सकता — पासवर्ड लिखें और फिर से सेव करें।",
+    "Filled from \"{name}\" — no password is saved, type it if the database needs one.":
+      "\"{name}\" से भरा गया — कोई पासवर्ड सेव नहीं है, ज़रूरत हो तो लिखें।",
+    "Filled from \"{name}\".": "\"{name}\" से भरा गया।",
+    "Saved to your connections as \"{name}\".": "आपके कनेक्शनों में \"{name}\" नाम से सेव हुआ।",
+    "Paste .env": ".env पेस्ट करें",
+    "Recent connections": "हाल के कनेक्शन",
+    "Recent:": "हाल के:",
+    "Remember these connections": "इन कनेक्शनों को याद रखें",
+    "Saved to your account (password encrypted) so you can pick them next time — on the website and in the desktop app.":
+      "आपके खाते में सेव होते हैं (पासवर्ड एन्क्रिप्टेड) ताकि अगली बार चुन सकें — वेबसाइट और डेस्कटॉप ऐप दोनों में।",
+    "Make a complete copy of one PostgreSQL database inside another — structure, tables, relationships, indexes, constraints, sequences and every record. It only runs when you press the button. Connection details are only saved to your account if you choose to remember them — passwords are stored encrypted.":
+      "एक PostgreSQL डेटाबेस की पूरी कॉपी दूसरे में बनाएँ — संरचना, टेबल, संबंध, इंडेक्स, constraints, sequences और हर रिकॉर्ड। यह केवल बटन दबाने पर चलता है। कनेक्शन विवरण आपके खाते में तभी सेव होते हैं जब आप उन्हें याद रखना चुनें — पासवर्ड एन्क्रिप्टेड रखे जाते हैं।",
+
+    // History
+    "Your own operations": "केवल आपके ऑपरेशन",
+    "Operations by the selected user": "चुने गए यूज़र के ऑपरेशन",
+    "Every user's backups and restores": "सभी यूज़र्स के बैकअप और रिस्टोर",
+    "Your backups and restores — only you and admins can see them": "आपके बैकअप और रिस्टोर — इन्हें केवल आप और एडमिन देख सकते हैं",
+    "Filter by user": "यूज़र के अनुसार फ़िल्टर",
+    "All users": "सभी यूज़र",
+    "Search database or host…": "डेटाबेस या होस्ट खोजें…",
+    "Search history": "इतिहास खोजें",
+
+    // Google
+    "Continue with Google": "Google के साथ जारी रखें",
+    "Sign up with Google": "Google से साइन अप करें",
+    "or use your email": "या अपना ईमेल उपयोग करें",
+    "or sign up with email": "या ईमेल से साइन अप करें",
+    "The Google sign-in timed out. Try again.": "Google साइन-इन का समय समाप्त हो गया। फिर से कोशिश करें।",
+    "Finish signing in with Google in your browser": "अपने ब्राउज़र में Google साइन-इन पूरा करें",
+    "The browser page must show this code:": "ब्राउज़र पेज पर यही कोड दिखना चाहिए:",
+    "Open the browser again": "ब्राउज़र फिर से खोलें",
+    "Opens your browser to sign in with Google, then returns here.": "Google से साइन इन के लिए आपका ब्राउज़र खुलता है, फिर यहाँ लौटता है।",
+    "Sign in to the desktop app": "डेस्कटॉप ऐप में साइन इन करें",
+    "Sign in with Google here — the DB Backup & Restore desktop app on this computer then signs you in.":
+      "यहाँ Google से साइन इन करें — फिर इस कंप्यूटर पर DB Backup & Restore डेस्कटॉप ऐप आपको साइन इन कर देगा।",
+    "This sign-in link is not valid. Start again from the desktop app.": "यह साइन-इन लिंक मान्य नहीं है। डेस्कटॉप ऐप से फिर से शुरू करें।",
+    "You're signed in to the desktop app": "आप डेस्कटॉप ऐप में साइन इन हो गए हैं",
+    "new account created": "नया खाता बनाया गया",
+    "You can close this tab and go back to the app.": "आप यह टैब बंद करके ऐप पर लौट सकते हैं।",
+    "Code shown in your desktop app": "आपके डेस्कटॉप ऐप में दिखा कोड",
+    "Only continue if the desktop app on your computer shows this same code. If you did not just press \"Continue with Google\" in the app, close this page.":
+      "केवल तभी आगे बढ़ें जब आपके कंप्यूटर का डेस्कटॉप ऐप यही कोड दिखा रहा हो। अगर आपने अभी ऐप में \"Google के साथ जारी रखें\" नहीं दबाया, तो यह पेज बंद करें।",
+    "Google sign-in is not set up on this server.": "इस सर्वर पर Google साइन-इन सेट नहीं है।",
+    "This account signs in with Google. Use \"Continue with Google\".": "यह खाता Google से साइन इन करता है। \"Google के साथ जारी रखें\" उपयोग करें।",
+    "This email is already linked to a different Google account. Sign in with that Google account or with your password.":
+      "यह ईमेल पहले से किसी दूसरे Google खाते से जुड़ा है। उस Google खाते या अपने पासवर्ड से साइन इन करें।",
+    "The Google sign-in could not be verified. Try again.": "Google साइन-इन सत्यापित नहीं हो सका। फिर से कोशिश करें।",
+    "The Google sign-in expired. Try again.": "Google साइन-इन की समय-सीमा समाप्त हो गई। फिर से कोशिश करें।",
+  },
+};

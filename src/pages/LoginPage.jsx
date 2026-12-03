@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 
 import AuthLayout, { FormError } from "../components/AuthLayout.jsx";
+import GoogleSignInSection from "../components/GoogleSignIn.jsx";
 import { LockIcon, ShieldIcon, SpinnerIcon, UserIcon } from "../components/Icons.jsx";
 import { Alert, Field, PasswordInput } from "../components/ui.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
@@ -37,6 +38,12 @@ export default function LoginPage({ mode = "user" }) {
   const [error, setError] = useState(null);
   const [submitting, setSubmitting] = useState(false);
 
+  const goAfterSignIn = (user) => {
+    const from = location.state?.from;
+    const target = isAdminPage ? (from?.startsWith("/admin") ? from : "/admin/users") : from || "/";
+    navigate(user?.role === "admin" || !target.startsWith("/admin") ? target : "/", { replace: true });
+  };
+
   const submit = async (event) => {
     event.preventDefault();
     if (!email.trim() || !password) {
@@ -47,9 +54,7 @@ export default function LoginPage({ mode = "user" }) {
     setError(null);
     try {
       const user = await login(email.trim(), password, { requireAdmin: isAdminPage });
-      const from = location.state?.from;
-      const target = isAdminPage ? (from?.startsWith("/admin") ? from : "/admin/users") : from || "/";
-      navigate(user?.role === "admin" || !target.startsWith("/admin") ? target : "/", { replace: true });
+      goAfterSignIn(user);
     } catch (err) {
       setError(t(err.message));
       setSubmitting(false);
@@ -79,8 +84,11 @@ export default function LoginPage({ mode = "user" }) {
       }
     >
       <SignInTabs mode={mode} />
+      {notice && !error && <Alert tone="warning" className="mb-4">{t(notice)}</Alert>}
+      <div className="mb-4">
+        <GoogleSignInSection mode="login" requireAdmin={isAdminPage} disabled={submitting} onSignedIn={goAfterSignIn} onError={setError} />
+      </div>
       <form onSubmit={submit} className="space-y-4" noValidate>
-        {notice && !error && <Alert tone="warning">{t(notice)}</Alert>}
         {isAdminPage && !error && (
           <Alert tone="info">
             {t("Only accounts with the admin role can sign in here.")}

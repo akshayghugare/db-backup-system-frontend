@@ -94,6 +94,31 @@ export function AuthProvider({ children }) {
     [startSession]
   );
 
+  /**
+   * Keeps a session returned by "Continue with Google" (website: POST /api/auth/google, desktop app: the browser
+   * hand-off). On the admin sign-in page a member account is refused before anything is stored.
+   */
+  const acceptSession = useCallback(
+    (data, { requireAdmin = false } = {}) => {
+      if (requireAdmin && data.user?.role !== "admin") {
+        const error = new Error("This account does not have admin access. Use the user sign-in instead.");
+        error.code = "NOT_ADMIN";
+        throw error;
+      }
+      startSession(data);
+      return data.user;
+    },
+    [startSession]
+  );
+
+  const loginWithGoogle = useCallback(
+    async (credential, options) => {
+      const { data } = await requestJson("/api/auth/google", { method: "POST", body: { credential }, auth: false });
+      return { user: acceptSession(data, options), created: Boolean(data.created) };
+    },
+    [acceptSession]
+  );
+
   const register = useCallback(
     async (name, email, password) => {
       const { data } = await requestJson("/api/auth/register", {
@@ -122,11 +147,13 @@ export function AuthProvider({ children }) {
       checking,
       notice,
       login,
+      loginWithGoogle,
+      acceptSession,
       register,
       logout,
       refreshUser,
     }),
-    [session, user, checking, notice, login, register, logout, refreshUser]
+    [session, user, checking, notice, login, loginWithGoogle, acceptSession, register, logout, refreshUser]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

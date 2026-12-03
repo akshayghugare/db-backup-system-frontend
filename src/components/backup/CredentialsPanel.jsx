@@ -1,11 +1,30 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { testConnection } from "../../api/backup.js";
 import { isRestoreHostAllowed, parseConnectionUrl, toPayload, validateCredentials } from "../../utils/format.js";
-import { AlertIcon, CheckCircleIcon, CheckIcon, DownloadIcon, LinkIcon, PlugIcon, ServerIcon, SpinnerIcon, UploadIcon, XCircleIcon } from "../Icons.jsx";
+import {
+  AlertIcon,
+  BookmarkIcon,
+  CheckCircleIcon,
+  CheckIcon,
+  ClipboardIcon,
+  DatabaseIcon,
+  DownloadIcon,
+  LinkIcon,
+  PlugIcon,
+  ServerIcon,
+  SpinnerIcon,
+  UploadIcon,
+  XCircleIcon,
+} from "../Icons.jsx";
 import DesktopDownloadButton from "../DesktopDownload.jsx";
 import { Field, PasswordInput, SectionHeader, Toggle } from "../ui.jsx";
 import { useT } from "../../i18n/I18nContext.jsx";
+import EnvPasteModal from "./EnvPasteModal.jsx";
+import SavedConnectionsModal from "./SavedConnectionsModal.jsx";
+
+/** Restore TO: localhost → "Local database", anything else → "Deployed database". */
+const targetForHost = (host) => (isRestoreHostAllowed(String(host || "")) ? "local" : "remote");
 
 /** Translates a frontend validation message such as "Backup FROM: enter the host". */
 const localizeProblem = (t, text) => {
@@ -134,6 +153,7 @@ export default function CredentialsPanel({
   target = "local",
   onTargetChange,
   localUnavailableMessage,
+  saved,
 }) {
   const t = useT();
   const remote = side === "to" && target === "remote";
@@ -141,15 +161,86 @@ export default function CredentialsPanel({
   const [url, setUrl] = useState("");
   const [urlError, setUrlError] = useState(null);
   const [status, setStatus] = useState(null);
+  const [dialog, setDialog] = useState(null); // "paste" | "saved" | null
+  const [note, setNote] = useState(null); // what the last fill / save did, shown under the toolbar
+  const [testRequest, setTestRequest] = useState(0);
+  const [pickingId, setPickingId] = useState(null);
+  const savedReady = Boolean(saved) && !saved.unavailable;
 
   // A previous test result does not apply to the other kind of target.
   useEffect(() => setStatus(null), [target]);
 
+  // "Test after filling": runs once the new values (and target) have been rendered. Declared after the reset above so
+  // that, in the same commit, the reset runs first and this test's status is kept.
+  useEffect(() => {
+    if (testRequest > 0) void runTest();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [testRequest]);
+
   const update = (patch) => {
     setStatus(null);
+    setNote(null);
     onChange({ ...form, ...patch });
   };
   const set = (key) => (event) => update({ [key]: event.target.value });
+
+  /** Fills every field at once (pasted config or a saved connection), switching Restore TO's target to fit the host. */
+  const fillAll = (values, { test = false, message = null } = {}) => {
+    if (side === "to" && onTargetChange) {
+      const next = targetForHost(values.DB_HOST);
+      if (next !== target) onTargetChange(next); // before onChange, so the filled SSL value wins
+    }
+    onChange({ ...form, ...values, DB_PORT: String(values.DB_PORT ?? form.DB_PORT) });
+    setStatus(null);
+    setNote(message);
+    if (test) setTestRequest((count) => count + 1);
+  };
+
+  const applyPasted = (values, { test }) => {
+    setDialog(null);
+    fillAll(values, { test, message: { kind: "info", text: t("Filled from the pasted configuration.") } });
+  };
+
+  const pickSaved = async (item) => {
+    setPickingId(item.id);
+    try {
+      const data = await saved.reveal(item.id);
+      setDialog(null);
+      const missingPassword = data.password_unavailable || (item.has_password === false && !data.credentials.DB_PASSWORD);
+      fillAll(data.credentials, {
+        test: !missingPassword,
+        message: {
+          kind: missingPassword ? "warn" : "info",
+          text: data.password_unavailable
+            ? t("Filled from \"{name}\", but its saved password can no longer be read — type the password and save it again.", { name: data.label })
+            : missingPassword
+              ? t("Filled from \"{name}\" — no password is saved, type it if the database needs one.", { name: data.label })
+              : t("Filled from \"{name}\".", { name: data.label }),
+        },
+      });
+    } finally {
+      setPickingId(null);
+    }
+  };
+
+  const saveCurrent = async (label) => {
+    const problem = validateCredentials(form, text.label);
+    if (problem) throw new Error(localizeProblem(t, problem));
+    const entry = await saved.save(form, side, label || undefined);
+    setNote({ kind: "ok", text: t("Saved to your connections as \"{name}\".", { name: entry.label }) });
+    return entry;
+  };
+
+  // Up to three quick picks: the ones last used on this side first, and for Restore TO those matching the target.
+  const recent = useMemo(() => {
+    if (!savedReady) return [];
+    const score = (item) =>
+      (item.last_side === side ? 2 : 0) + (side === "to" ? (targetForHost(item.host) === target ? 1 : -1) : 0);
+    return [...saved.items].sort((a, b) => score(b) - score(a)).slice(0, 3);
+  }, [savedReady, saved?.items, side, target]);
+
+  const pickFromChip = (item) =>
+    pickSaved(item).catch((error) => setNote({ kind: "warn", text: error.message }));
 
   const fillFromUrl = () => {
     const parsed = parseConnectionUrl(url);
@@ -209,9 +300,10 @@ export default function CredentialsPanel({
         : status?.kind === "busy"
           ? "border-violet-500/30 bg-violet-500/[0.08] text-violet-200"
           : "border-line bg-field/50 text-faint";
+  const noteStyle = { ok: "text-emerald-300", info: "text-violet-200", warn: "text-amber-300" };
 
   return (
-    <section className="panel flex h-full animate-fade-up flex-col overflow-hidden" aria-label={`${t(text.title)} — ${t(text.kicker)}`}>
+    <section className="@container panel flex h-full animate-fade-up flex-col overflow-hidden" aria-label={`${t(text.title)} — ${t(text.kicker)}`}>
       <div className={`h-1 bg-linear-to-r ${text.bar}`} />
       <SectionHeader
         step={text.step}
@@ -235,6 +327,53 @@ export default function CredentialsPanel({
         {side === "to" && onTargetChange && (
           <TargetSelector target={target} onChange={onTargetChange} disabled={disabled} localUnavailableMessage={localUnavailableMessage} />
         )}
+
+        {/* Quick ways to fill everything at once */}
+        <div className="space-y-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <button type="button" onClick={() => setDialog("paste")} disabled={disabled} className="btn-ghost btn-sm">
+              <ClipboardIcon size={13} /> {t("Paste .env")}
+            </button>
+            {savedReady && (
+              <button type="button" onClick={() => setDialog("saved")} disabled={disabled} className="btn-ghost btn-sm">
+                <BookmarkIcon size={13} /> {t("Saved connections")}
+                {saved.items.length > 0 && (
+                  <span className="rounded-md bg-accent/20 px-1.5 text-[10.5px] font-bold tabular-nums text-accent-soft">{saved.items.length}</span>
+                )}
+              </button>
+            )}
+          </div>
+          {recent.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5" aria-label={t("Recent connections")}>
+              <span className="text-[11px] font-medium text-faint">{t("Recent:")}</span>
+              {recent.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  disabled={disabled || pickingId !== null}
+                  onClick={() => void pickFromChip(item)}
+                  title={`${item.user}@${item.host}:${item.port}/${item.database}`}
+                  className="group inline-flex max-w-full animate-pop-in items-center gap-1.5 rounded-full border border-line-strong bg-field/60 py-1 pe-2.5 ps-1.5 text-[11.5px] text-muted transition-all duration-200 enabled:hover:-translate-y-px enabled:hover:border-accent/50 enabled:hover:text-ink disabled:opacity-50"
+                >
+                  <span
+                    className={`inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full ${
+                      isRestoreHostAllowed(item.host) ? "bg-violet-500/20 text-violet-300" : "bg-rose-500/15 text-rose-300"
+                    }`}
+                  >
+                    {pickingId === item.id ? <SpinnerIcon size={9} /> : isRestoreHostAllowed(item.host) ? <DatabaseIcon size={9} /> : <ServerIcon size={9} />}
+                  </span>
+                  <span className="max-w-[170px] truncate">{item.label}</span>
+                </button>
+              ))}
+            </div>
+          )}
+          {note && (
+            <p key={note.text} className={`flex animate-fade-in items-start gap-1.5 text-[12px] ${noteStyle[note.kind] ?? "text-muted"}`} role="status">
+              {note.kind === "warn" ? <AlertIcon className="mt-px shrink-0" /> : <CheckCircleIcon className="mt-px shrink-0" />}
+              {note.text}
+            </p>
+          )}
+        </div>
         <div className="space-y-1.5">
           <div className="flex gap-2">
             <span className="relative block flex-1">
@@ -319,7 +458,7 @@ export default function CredentialsPanel({
           />
         </Field>
 
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 gap-3 @xs:grid-cols-2">
           <Field label={t("User name")} tech="DB_USER">
             <input
               type="text"
@@ -371,6 +510,22 @@ export default function CredentialsPanel({
           <span className="break-words">{status ? status.text : t("Not checked yet")}</span>
         </span>
       </div>
+
+      {dialog === "paste" && (
+        <EnvPasteModal side={side} sideLabel={text.label} target={target} onClose={() => setDialog(null)} onApply={applyPasted} />
+      )}
+      {dialog === "saved" && savedReady && (
+        <SavedConnectionsModal
+          saved={saved}
+          side={side}
+          sideLabel={text.label}
+          target={target}
+          canSaveCurrent={!validateCredentials(form, text.label)}
+          onSaveCurrent={saveCurrent}
+          onUse={pickSaved}
+          onClose={() => setDialog(null)}
+        />
+      )}
     </section>
   );
 }
