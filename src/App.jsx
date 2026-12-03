@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes } from "react-router-dom";
 
 import { AdminRoute, HomeRoute, ProtectedRoute, PublicOnlyRoute } from "./components/RouteGuards.jsx";
+import UpdateNotifier from "./components/UpdateNotifier.jsx";
 import ActivatePage from "./pages/ActivatePage.jsx";
 import AdminBillingPage from "./pages/AdminBillingPage.jsx";
 import AdminUsersPage from "./pages/AdminUsersPage.jsx";
@@ -14,6 +15,9 @@ import RegisterPage from "./pages/RegisterPage.jsx";
 
 export default function App() {
   return (
+    <>
+    {/* "Update available" for the desktop app (self-update) and the website (newer deployment) — on every page. */}
+    <UpdateNotifier />
     <Routes>
       {/* Signed in → the workspace. Signed out → the landing page (the desktop app goes straight to sign-in). */}
       <Route path="/" element={<HomeRoute app={<BackupRestorePage />} landing={<LandingPage />} />} />
@@ -40,5 +44,6 @@ export default function App() {
       <Route path="/auth/google/desktop" element={<GoogleDesktopSignInPage />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
+    </>
   );
 }
