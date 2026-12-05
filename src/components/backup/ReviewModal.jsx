@@ -3,6 +3,8 @@ import { Fragment, useEffect, useRef } from "react";
 import { AlertIcon, DatabaseIcon, DownloadIcon, ServerIcon, UploadIcon } from "../Icons.jsx";
 import Portal from "../Portal.jsx";
 import { useT } from "../../i18n/I18nContext.jsx";
+import { SAFETY_TEXT } from "../../utils/engines.js";
+import { effectiveName, endpointOf } from "../../utils/format.js";
 
 function Endpoint({ tone, icon, role, name, host }) {
   const styles =
@@ -22,7 +24,7 @@ function Endpoint({ tone, icon, role, name, host }) {
   );
 }
 
-export default function ReviewModal({ from, to, overwrite, restoreTarget = "local", mode, selectionSummary, onCancel, onConfirm }) {
+export default function ReviewModal({ from, to, overwrite, restoreTarget = "local", mode, selectionSummary, engine, onCancel, onConfirm }) {
   const t = useT();
   const remote = restoreTarget === "remote";
   const cancelRef = useRef(null);
@@ -36,8 +38,8 @@ export default function ReviewModal({ from, to, overwrite, restoreTarget = "loca
     return () => document.removeEventListener("keydown", onKey);
   }, [onCancel]);
 
-  const fromLabel = from.DB_NAME.trim();
-  const toLabel = to.DB_NAME.trim();
+  const fromLabel = effectiveName(from);
+  const toLabel = effectiveName(to);
 
   return (
     <Portal>
@@ -61,8 +63,11 @@ export default function ReviewModal({ from, to, overwrite, restoreTarget = "loca
               {t("Start Backup & Restore?")}
             </h3>
             <p className="text-[12.5px] text-muted">
+              {engine?.label && <span className="me-1 font-semibold text-ink/80">{engine.label} ·</span>}
               {mode === "SELECTED"
-                ? t("Copy the structure, and data of the selected tables — review before it starts.")
+                ? engine?.objects === "collections"
+                  ? t("Copy every collection, and documents of the selected ones — review before it starts.")
+                  : t("Copy the structure, and data of the selected tables — review before it starts.")
                 : t("Copy everything — review before it starts.")}
             </p>
           </div>
@@ -70,7 +75,7 @@ export default function ReviewModal({ from, to, overwrite, restoreTarget = "loca
 
         <div className="space-y-3 px-6 py-4 text-[13px]">
           <div className="flex items-stretch gap-2">
-            <Endpoint tone="from" icon={<UploadIcon size={11} />} role={t("Backup FROM")} name={fromLabel} host={`${from.DB_HOST.trim()}:${from.DB_PORT}`} />
+            <Endpoint tone="from" icon={<UploadIcon size={11} />} role={t("Backup FROM")} name={fromLabel} host={endpointOf(from)} />
             <span className="flex items-center">
               <svg viewBox="0 0 36 12" className="h-3 w-9" aria-hidden>
                 <path d="M0 6 H36" stroke="#a78bfa" strokeWidth="2" strokeDasharray="4 4" strokeLinecap="round" className="animate-flow" />
@@ -81,7 +86,7 @@ export default function ReviewModal({ from, to, overwrite, restoreTarget = "loca
               icon={remote ? <ServerIcon size={11} /> : <DownloadIcon size={11} />}
               role={remote ? t("Restore TO · deployed") : t("Restore TO · local")}
               name={toLabel}
-              host={`${to.DB_HOST.trim()}:${to.DB_PORT}`}
+              host={endpointOf(to)}
             />
           </div>
 
@@ -110,6 +115,11 @@ export default function ReviewModal({ from, to, overwrite, restoreTarget = "loca
           ) : (
             <p className="rounded-xl border border-line bg-field/50 px-3.5 py-2.5 text-[12.5px] text-muted">
               {t("{name} must be empty. If it already contains anything, the run stops without changing it.", { name: toLabel })}
+            </p>
+          )}
+          {engine?.safety && engine.safety !== "transaction" && (
+            <p className={`rounded-xl border px-3.5 py-2.5 text-[12px] ${engine.safety === "none" ? "border-amber-500/35 bg-amber-500/[0.07] text-amber-200" : "border-line bg-field/50 text-muted"}`}>
+              {t(SAFETY_TEXT[engine.safety])}
             </p>
           )}
           <p className="text-[12px] text-faint">

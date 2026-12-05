@@ -1,7 +1,7 @@
 import { useId, useMemo, useRef, useState } from "react";
 
 import Dialog from "../Dialog.jsx";
-import { BookmarkIcon, CheckIcon, CloseIcon, DatabaseIcon, LockIcon, PencilIcon, PlusIcon, SearchIcon, ServerIcon, SpinnerIcon, TrashIcon } from "../Icons.jsx";
+import { BookmarkIcon, CheckIcon, CloseIcon, DatabaseIcon, LockIcon, PencilIcon, PlusIcon, RefreshIcon, SearchIcon, ServerIcon, SpinnerIcon, TrashIcon } from "../Icons.jsx";
 import { Alert, EmptyState } from "../ui.jsx";
 import { useI18n } from "../../i18n/I18nContext.jsx";
 import { isRestoreHostAllowed } from "../../utils/format.js";
@@ -23,6 +23,27 @@ export const relativeTime = (value, locale) => {
   return format.format(0, "second");
 };
 
+/** Where a saved connection points, written the way its database type usually is. */
+export const savedEndpoint = (item) => {
+  const options = item.options || {};
+  if (item.engine === "sqlite") return options.DB_FILE || item.database;
+  const user = item.user ? `${item.user}@` : "";
+  if (item.engine === "mongodb" && options.DB_SRV) return `${user}${item.host} (SRV)/${item.database}`;
+  if (item.engine === "oracle") return `${user}${item.host}:${item.port}/${options.DB_SERVICE || ""} · ${item.database}`;
+  if (item.engine === "mssql" && options.DB_INSTANCE) return `${user}${item.host}\\${options.DB_INSTANCE}:${item.port}/${item.database}`;
+  return `${user}${item.host}:${item.port}/${item.database}`;
+};
+
+/** The database type of a saved connection. */
+export function EngineBadge({ label }) {
+  if (!label) return null;
+  return (
+    <span className="inline-flex rounded bg-sky-500/10 px-1 py-px text-[9.5px] font-bold uppercase tracking-wider text-sky-300 ring-1 ring-inset ring-sky-400/30">
+      {label}
+    </span>
+  );
+}
+
 /** Local (this computer) vs deployed badge, from the host. */
 export function HostKindBadge({ host }) {
   const { t } = useI18n();
@@ -38,9 +59,9 @@ export function HostKindBadge({ host }) {
   );
 }
 
-function ConnectionRow({ item, index, busy, onUse, onRename, onDelete, locale }) {
+function ConnectionRow({ item, index, busy, onUse, onRename, onDelete, onUpdate, sideLabel, locale }) {
   const { t } = useI18n();
-  const [mode, setMode] = useState("view"); // view | rename | delete
+  const [mode, setMode] = useState("view"); // view | rename | update | delete
   const [label, setLabel] = useState(item.label);
   const [working, setWorking] = useState(false);
   const [error, setError] = useState(null);
@@ -114,13 +135,14 @@ function ConnectionRow({ item, index, busy, onUse, onRename, onDelete, locale })
           ) : (
             <p className="flex flex-wrap items-center gap-1.5">
               <span className="truncate text-[13.5px] font-semibold text-ink">{item.label}</span>
+              <EngineBadge label={item.engine_label} />
               <HostKindBadge host={item.host} />
               {item.ssl && (
                 <span className="inline-flex items-center gap-0.5 rounded bg-emerald-500/10 px-1 py-px text-[9.5px] font-bold uppercase tracking-wider text-emerald-300 ring-1 ring-inset ring-emerald-400/30">
                   <LockIcon size={9} /> SSL
                 </span>
               )}
-              {!item.has_password && (
+              {!item.has_password && item.engine !== "sqlite" && (
                 <span className="rounded bg-raised px-1 py-px text-[9.5px] font-semibold uppercase tracking-wider text-faint ring-1 ring-inset ring-line-strong">
                   {t("no password")}
                 </span>
@@ -128,7 +150,7 @@ function ConnectionRow({ item, index, busy, onUse, onRename, onDelete, locale })
             </p>
           )}
           <p className="mt-0.5 truncate font-mono text-[11.5px] text-faint" dir="ltr">
-            {item.user}@{item.host}:{item.port}/{item.database}
+            {savedEndpoint(item)}
           </p>
           <p className="mt-0.5 text-[11px] text-faint">
             {item.last_used_at ? t("Used {when}", { when: relativeTime(item.last_used_at, locale) }) : t("Saved {when}", { when: relativeTime(item.created_at, locale) })}
@@ -148,6 +170,17 @@ function ConnectionRow({ item, index, busy, onUse, onRename, onDelete, locale })
             >
               <PencilIcon size={13} />
             </button>
+            {onUpdate && (
+              <button
+                type="button"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-faint transition-colors hover:bg-accent/15 hover:text-ink sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
+                onClick={() => setMode("update")}
+                aria-label={t("Update {name} with the current details", { name: item.label })}
+                title={t("Update with the current details")}
+              >
+                <RefreshIcon size={13} />
+              </button>
+            )}
             <button
               type="button"
               className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-faint transition-colors hover:bg-rose-500/15 hover:text-rose-300 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
@@ -164,6 +197,20 @@ function ConnectionRow({ item, index, busy, onUse, onRename, onDelete, locale })
           </div>
         )}
       </div>
+
+      {mode === "update" && (
+        <div className="mt-2.5 flex animate-fade-in flex-wrap items-center justify-end gap-2 rounded-xl border border-violet-500/30 bg-violet-500/[0.06] px-3 py-2">
+          <span className="me-auto text-[12px] text-violet-100">
+            {t("Replace the saved details with the current {side} details? An empty password field keeps the saved password.", { side: t(sideLabel) })}
+          </span>
+          <button type="button" className="btn-ghost btn-sm" onClick={() => setMode("view")}>
+            {t("Cancel")}
+          </button>
+          <button type="button" className="btn-accent btn-sm" disabled={working} onClick={() => void run(() => onUpdate(item))}>
+            {working ? <SpinnerIcon /> : <RefreshIcon size={12} />} {t("Update")}
+          </button>
+        </div>
+      )}
 
       {mode === "delete" && (
         <div className="mt-2.5 flex animate-fade-in flex-wrap items-center justify-end gap-2 rounded-xl border border-rose-500/30 bg-rose-500/[0.06] px-3 py-2">
@@ -189,12 +236,15 @@ function ConnectionRow({ item, index, busy, onUse, onRename, onDelete, locale })
  * The user's saved connections: search, pick one to fill the panel, rename, delete, or save the current details.
  * Only the signed-in user's own connections are listed (enforced by the server).
  */
-export default function SavedConnectionsModal({ saved, side, sideLabel, target, canSaveCurrent, onSaveCurrent, onUse, onClose }) {
+export default function SavedConnectionsModal({ saved, side, sideLabel, target, engine, engineLabel, canSaveCurrent, onSaveCurrent, onUpdateCurrent, onUse, onClose }) {
   const { t, locale } = useI18n();
   const titleId = useId();
   const searchRef = useRef(null);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("all");
+  // Connections of the selected database type first; "All types" also shows the others (picking one switches the type).
+  const otherTypes = saved.items.some((item) => (item.engine || "postgres") !== engine);
+  const [typeFilter, setTypeFilter] = useState(() => (saved.items.some((item) => (item.engine || "postgres") === engine) ? "this" : "all"));
   const [usingId, setUsingId] = useState(null);
   const [useError, setUseError] = useState(null);
   const [saveName, setSaveName] = useState("");
@@ -204,13 +254,14 @@ export default function SavedConnectionsModal({ saved, side, sideLabel, target, 
   const items = useMemo(() => {
     const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
     return saved.items.filter((item) => {
+      if (typeFilter === "this" && (item.engine || "postgres") !== engine) return false;
       const local = isRestoreHostAllowed(item.host);
       if (filter === "local" && !local) return false;
       if (filter === "deployed" && local) return false;
-      const haystack = `${item.label} ${item.host} ${item.database} ${item.user}`.toLowerCase();
+      const haystack = `${item.label} ${item.host} ${item.database} ${item.user} ${item.engine_label || ""} ${item.options?.DB_FILE || ""}`.toLowerCase();
       return words.every((word) => haystack.includes(word));
     });
-  }, [saved.items, query, filter]);
+  }, [saved.items, query, filter, typeFilter, engine]);
 
   const use = async (item) => {
     setUsingId(item.id);
@@ -279,6 +330,18 @@ export default function SavedConnectionsModal({ saved, side, sideLabel, target, 
                 aria-label={t("Search saved connections")}
               />
             </span>
+            {otherTypes && (
+              <div className="segmented shrink-0 self-start">
+                {[
+                  ["this", engineLabel || engine],
+                  ["all", t("All types")],
+                ].map(([value, label]) => (
+                  <button key={value} type="button" aria-pressed={typeFilter === value} onClick={() => setTypeFilter(value)}>
+                    {label}
+                  </button>
+                ))}
+              </div>
+            )}
             {localCount > 0 && localCount < saved.items.length && (
               <div className="segmented shrink-0 self-start">
                 {[
@@ -319,6 +382,8 @@ export default function SavedConnectionsModal({ saved, side, sideLabel, target, 
                 onUse={use}
                 onRename={saved.rename}
                 onDelete={saved.remove}
+                onUpdate={canSaveCurrent && onUpdateCurrent ? onUpdateCurrent : null}
+                sideLabel={sideLabel}
               />
             ))}
           </ul>
@@ -349,7 +414,11 @@ export default function SavedConnectionsModal({ saved, side, sideLabel, target, 
                 {saving ? <SpinnerIcon /> : <BookmarkIcon size={13} />} {t("Save")}
               </button>
             </form>
-            {!canSaveCurrent && <p className="mt-1.5 text-[11.5px] text-faint">{t("Fill in the host, database name and user name first.")}</p>}
+            {!canSaveCurrent && (
+              <p className="mt-1.5 text-[11.5px] text-faint">
+                {engine === "sqlite" ? t("Choose the database file first.") : t("Fill in the host, database name and user name first.")}
+              </p>
+            )}
             {saveResult && (
               <p key={saveResult.text} className={`mt-1.5 animate-fade-in text-[12px] ${saveResult.kind === "ok" ? "text-emerald-300" : "text-rose-300"}`}>
                 {saveResult.text}

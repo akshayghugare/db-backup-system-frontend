@@ -77,8 +77,12 @@ export default function TablePicker({
   onSelectedChange,
   disabled,
   sourceProblem,
+  engine,
 }) {
   const t = useT();
+  // MongoDB copies collections; everything else here copies tables (Redis is always copied in full — see below).
+  const col = engine?.objects === "collections";
+  const w = (tables, collections) => (col ? collections : tables);
   const [query, setQuery] = useState("");
   const tables = tablesState.data?.tables ?? [];
 
@@ -122,15 +126,33 @@ export default function TablePicker({
 
   const done = mode === "FULL" || selected.size > 0;
 
+  if (engine && engine.select === false) {
+    return (
+      <section className="panel animate-fade-up overflow-hidden" aria-label={t("Choose what to copy")}>
+        <div className="h-1 bg-linear-to-r from-purple-500 via-violet-400 to-purple-500" />
+        <SectionHeader
+          step="3"
+          done
+          title={t("What is copied")}
+          subtitle={t("{engine} is always copied in full: every key with its value and expiry time.", { engine: engine.label })}
+        />
+        <div className="p-5">
+          <ModeOption checked onSelect={() => undefined} disabled={disabled} icon={<LayersIcon size={18} />} title={t("Everything (full copy)")} description={t("All keys of the chosen database number.")} />
+        </div>
+      </section>
+    );
+  }
+
   return (
     <section className="panel animate-fade-up overflow-hidden" aria-label={t("Choose what to copy")}>
       <div className="h-1 bg-linear-to-r from-purple-500 via-violet-400 to-purple-500" />
       <SectionHeader
         step="3"
         done={done}
-        title={t("Tables — choose what to copy")}
-        subtitle={t(
-          "Copy every table, or pick only the tables whose data you need. Leaving out very large tables (logs, history) makes the copy much faster.",
+        title={w(t("Tables — choose what to copy"), t("Collections — choose what to copy"))}
+        subtitle={w(
+          t("Copy every table, or pick only the tables whose data you need. Leaving out very large tables (logs, history) makes the copy much faster."),
+          t("Copy every collection, or pick only the collections whose documents you need. Leaving out very large collections (logs, events) makes the copy much faster."),
         )}
       />
       <div className="space-y-4 p-5">
@@ -140,16 +162,19 @@ export default function TablePicker({
             onSelect={() => onModeChange("FULL")}
             disabled={disabled}
             icon={<LayersIcon size={18} />}
-            title={t("All tables (full copy)")}
-            description={t("Structure and every row of every table.")}
+            title={w(t("All tables (full copy)"), t("All collections (full copy)"))}
+            description={w(t("Structure and every row of every table."), t("Every collection with its indexes and documents."))}
           />
           <ModeOption
             checked={mode === "SELECTED"}
             onSelect={() => onModeChange("SELECTED")}
             disabled={disabled}
             icon={<GridIcon size={18} />}
-            title={t("Only selected tables")}
-            description={t("Full structure is created; only the tables you pick get their rows. Referenced tables are added automatically.")}
+            title={w(t("Only selected tables"), t("Only selected collections"))}
+            description={w(
+              t("Full structure is created; only the tables you pick get their rows. Referenced tables are added automatically."),
+              t("Every collection is created with its indexes; only the collections you pick get their documents."),
+            )}
           />
         </div>
 
@@ -163,7 +188,11 @@ export default function TablePicker({
                 disabled={disabled || tablesState.loading || Boolean(sourceProblem)}
               >
                 {tablesState.loading ? <SpinnerIcon /> : tablesState.data ? <RefreshIcon /> : <TableIcon />}
-                {tablesState.loading ? t("Loading tables…") : tablesState.data ? t("Reload tables") : t("Load tables from Backup FROM")}
+                {tablesState.loading
+                  ? w(t("Loading tables…"), t("Loading collections…"))
+                  : tablesState.data
+                    ? w(t("Reload tables"), t("Reload collections"))
+                    : w(t("Load tables from Backup FROM"), t("Load collections from Backup FROM"))}
               </button>
               {sourceProblem && !tablesState.data && (
                 <span className="text-xs text-faint">{t("Fill in Backup FROM first ({problem}).", { problem: localizeProblem(t, sourceProblem) })}</span>
@@ -171,12 +200,12 @@ export default function TablePicker({
               {tablesState.data && (
                 <span className="flex flex-wrap gap-1.5 text-[11.5px]">
                   <span className="rounded-md bg-raised px-2 py-1 text-muted">
-                    {withSlots(t("{count} tables in “{database}”", { database: tablesState.data.database }), {
+                    {withSlots(w(t("{count} tables in “{database}”", { database: tablesState.data.database }), t("{count} collections in “{database}”", { database: tablesState.data.database })), {
                       count: <strong className="text-ink">{formatNumber(tablesState.data.total_tables)}</strong>,
                     })}
                   </span>
                   <span className="rounded-md bg-raised px-2 py-1 text-muted">
-                    {t("~{count} rows", { count: formatNumber(tablesState.data.estimated_rows) })}
+                    {w(t("~{count} rows", { count: formatNumber(tablesState.data.estimated_rows) }), t("~{count} documents", { count: formatNumber(tablesState.data.estimated_rows) }))}
                   </span>
                   <span className="rounded-md bg-raised px-2 py-1 text-muted">{formatBytes(tablesState.data.total_bytes)}</span>
                 </span>
@@ -205,7 +234,7 @@ export default function TablePicker({
                       type="search"
                       value={query}
                       onChange={(e) => setQuery(e.target.value)}
-                      placeholder={t("Search tables…")}
+                      placeholder={w(t("Search tables…"), t("Search collections…"))}
                       className="field h-9 ps-9"
                       disabled={disabled}
                     />
@@ -223,8 +252,8 @@ export default function TablePicker({
                     <thead className="sticky top-0 z-10 backdrop-blur">
                       <tr>
                         <th className="w-10" />
-                        <th>{t("Table")}</th>
-                        <th className="text-end">{t("Rows (est.)")}</th>
+                        <th>{w(t("Table"), t("Collection"))}</th>
+                        <th className="text-end">{w(t("Rows (est.)"), t("Documents (est.)"))}</th>
                         <th className="w-44 text-end">{t("Size")}</th>
                       </tr>
                     </thead>
@@ -280,7 +309,7 @@ export default function TablePicker({
                       {filtered.length === 0 && (
                         <tr>
                           <td colSpan={4} className="p-6 text-center text-faint">
-                            {t("No tables match “{query}”.", { query })}
+                            {w(t("No tables match “{query}”.", { query }), t("No collections match “{query}”.", { query }))}
                           </td>
                         </tr>
                       )}
@@ -298,9 +327,12 @@ export default function TablePicker({
                     )}
                   </span>
                   <span className="text-violet-200/70">
-                    {t("~{rows} rows · {size} to copy", { rows: formatNumber(totals.rows), size: formatBytes(totals.bytes) })}
+                    {w(
+                      t("~{rows} rows · {size} to copy", { rows: formatNumber(totals.rows), size: formatBytes(totals.bytes) }),
+                      t("~{rows} documents · {size} to copy", { rows: formatNumber(totals.rows), size: formatBytes(totals.bytes) }),
+                    )}
                   </span>
-                  <span className="text-violet-200/50">{t("All other tables are created empty.")}</span>
+                  <span className="text-violet-200/50">{w(t("All other tables are created empty."), t("All other collections are created empty."))}</span>
                 </div>
               </>
             )}

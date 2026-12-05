@@ -6,10 +6,73 @@ import { ChevronDownIcon, ChevronRightIcon, HistoryIcon, LockIcon, SearchIcon, S
 import { Avatar, EmptyState, SkeletonRows, StatusPill } from "../ui.jsx";
 import { useI18n, useT } from "../../i18n/I18nContext.jsx";
 import { useAuth } from "../../context/AuthContext.jsx";
+import { objectsOf } from "../../utils/engines.js";
 
 const PAGE_SIZE = 10;
 
-const endpoint = (side) => `${side.host}:${side.port}`;
+/** host:port — a SQLite run has no server (the file was on the computer that ran it). */
+const endpoint = (side, engine) => (engine === "sqlite" ? "SQLite file" : `${side.host}:${side.port}`);
+
+/** Labels for the counts stored with a run (each database type stores its own). */
+const SUMMARY_LABELS = {
+  tables: "tables",
+  rows: "rows",
+  documents: "documents",
+  collections: "collections",
+  keys: "keys",
+  schemas: "schemas",
+  sequences: "sequences",
+  constraints: "constraints",
+  foreign_keys: "foreign keys",
+  indexes: "indexes",
+  views: "views",
+  materialized_views: "materialized views",
+  functions: "functions",
+  procedures: "procedures",
+  routines: "procedures & functions",
+  triggers: "triggers",
+  events: "events",
+  synonyms: "synonyms",
+  types: "types",
+  enums: "enums",
+  domains: "domains",
+  composite_types: "composite types",
+  extensions: "extensions",
+  packages: "packages",
+  expiring: "keys with expiry",
+};
+
+/** The counts to show for a run: the PostgreSQL set as before, otherwise every count the engine stored. */
+const summaryPairs = (entry) => {
+  const summary = entry.summary || {};
+  if ((entry.engine || "postgres") === "postgres") {
+    return [
+      ["tables", summary.tables],
+      ["rows", summary.rows],
+      ["schemas", summary.schemas],
+      ["sequences", summary.sequences],
+      ["constraints", summary.constraints],
+      ["foreign keys", summary.foreign_keys],
+      ["indexes", summary.indexes],
+      ["views", (summary.views || 0) + (summary.materialized_views || 0)],
+      ["functions", summary.functions],
+      ["triggers", summary.triggers],
+    ];
+  }
+  return Object.entries(summary)
+    .filter(([, value]) => typeof value === "number" && Number.isFinite(value))
+    .map(([key, value]) => [SUMMARY_LABELS[key] ?? key.replace(/_/g, " "), value]);
+};
+
+/** The database type of a run. */
+function EngineTag({ label }) {
+  if (!label) return null;
+  return (
+    <span className="ms-1.5 inline-flex rounded bg-sky-500/10 px-1 py-px align-middle text-[9.5px] font-bold uppercase tracking-wider text-sky-300 ring-1 ring-inset ring-sky-400/30">
+      {label}
+    </span>
+  );
+}
 
 /** Renders a translated sentence whose {slot} placeholders are replaced by React nodes. */
 const withSlots = (text, slots) =>
@@ -49,22 +112,25 @@ function EntryDetails({ entry }) {
       <Detail label={t("Backup FROM")}>
         <span className="font-semibold text-sky-200">{entry.backup_from.database}</span>
         <span className="block text-xs text-faint">
-          <span dir="ltr">{endpoint(entry.backup_from)}</span> · {entry.backup_from.ssl ? t("SSL on") : t("SSL off")}
-          {entry.backup_from.server_version && ` · PostgreSQL ${entry.backup_from.server_version}`}
+          <span dir="ltr">{t(endpoint(entry.backup_from, entry.engine))}</span>
+          {entry.engine !== "sqlite" && <> · {entry.backup_from.ssl ? t("SSL on") : t("SSL off")}</>}
+          {entry.backup_from.server_version && ` · ${entry.engine_label || "PostgreSQL"} ${entry.backup_from.server_version}`}
         </span>
       </Detail>
       <Detail label={t("Restore TO")}>
         <span className="font-semibold text-fuchsia-200">{entry.restore_to.database}</span>
         <TargetBadge host={entry.restore_to.host} />
         <span className="block text-xs text-faint">
-          <span dir="ltr">{endpoint(entry.restore_to)}</span>
-          {entry.restore_to.server_version && ` · PostgreSQL ${entry.restore_to.server_version}`}
+          <span dir="ltr">{t(endpoint(entry.restore_to, entry.engine))}</span>
+          {entry.restore_to.server_version && ` · ${entry.engine_label || "PostgreSQL"} ${entry.restore_to.server_version}`}
         </span>
         {entry.restore_to.was_empty !== null && (
           <span className="block text-xs text-faint">
             {entry.restore_to.was_empty
               ? t("Destination was empty")
-              : t("{count} existing tables replaced", { count: entry.restore_to.replaced_tables })}
+              : objectsOf(entry.engine) === "tables"
+                ? t("{count} existing tables replaced", { count: entry.restore_to.replaced_tables })
+                : t("{count} existing {noun} replaced", { count: entry.restore_to.replaced_tables, noun: t(objectsOf(entry.engine)) })}
           </span>
         )}
       </Detail>
@@ -99,18 +165,7 @@ function EntryDetails({ entry }) {
         <div className="sm:col-span-2 lg:col-span-4">
           <Detail label={t("Copied|history")}>
             <div className="flex flex-wrap gap-1.5">
-              {[
-                ["tables", summary.tables],
-                ["rows", summary.rows],
-                ["schemas", summary.schemas],
-                ["sequences", summary.sequences],
-                ["constraints", summary.constraints],
-                ["foreign keys", summary.foreign_keys],
-                ["indexes", summary.indexes],
-                ["views", summary.views + summary.materialized_views],
-                ["functions", summary.functions],
-                ["triggers", summary.triggers],
-              ].map(([label, value]) => (
+              {summaryPairs(entry).map(([label, value]) => (
                 <span key={label} className="rounded-md bg-raised px-2 py-1 text-[11.5px] text-muted">
                   <strong className="tabular-nums text-ink">{formatNumber(value)}</strong> {t(label)}
                 </span>
@@ -132,13 +187,14 @@ function EntryDetails({ entry }) {
   );
 }
 
-export default function HistoryPanel({ refreshKey }) {
+export default function HistoryPanel({ refreshKey, engines = [] }) {
   const { t, locale } = useI18n();
   const { isAdmin: isAdminAccount } = useAuth();
   // Regular users only ever get their own runs (the server enforces it); admins start with everyone's.
   const [scope, setScope] = useState(isAdminAccount ? "all" : "mine");
   const [userId, setUserId] = useState("");
   const [status, setStatus] = useState("");
+  const [engine, setEngine] = useState("");
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState("");
   const [offset, setOffset] = useState(0);
@@ -151,13 +207,13 @@ export default function HistoryPanel({ refreshKey }) {
     setLoading(true);
     setError(null);
     try {
-      setData(await listHistory({ scope: isAdminAccount ? scope : "mine", userId: isAdminAccount && scope === "all" ? userId : "", status, search: query, limit: PAGE_SIZE, offset }));
+      setData(await listHistory({ scope: isAdminAccount ? scope : "mine", userId: isAdminAccount && scope === "all" ? userId : "", status, engine, search: query, limit: PAGE_SIZE, offset }));
     } catch (err) {
       setError(err.message);
     } finally {
       setLoading(false);
     }
-  }, [isAdminAccount, scope, userId, status, query, offset]);
+  }, [isAdminAccount, scope, userId, status, engine, query, offset]);
 
   useEffect(() => {
     void load();
@@ -175,7 +231,7 @@ export default function HistoryPanel({ refreshKey }) {
   const isAdmin = data?.viewer ? data.viewer.is_admin : isAdminAccount;
   const showRunBy = isAdmin;
   const columns = showRunBy ? 8 : 7;
-  const filtered = Boolean(status || query || (isAdmin && (scope === "mine" || userId)));
+  const filtered = Boolean(status || engine || query || (isAdmin && (scope === "mine" || userId)));
   const runUsers = data?.users ?? [];
   const total = data?.total ?? 0;
   const page = Math.floor(offset / PAGE_SIZE) + 1;
@@ -252,6 +308,24 @@ export default function HistoryPanel({ refreshKey }) {
               </select>
             </span>
           )}
+          {engines.length > 1 && (
+            <select
+              value={engine}
+              onChange={(e) => {
+                setEngine(e.target.value);
+                setOffset(0);
+              }}
+              className="field h-9 w-auto pe-8 text-xs"
+              aria-label={t("Filter by database type")}
+            >
+              <option value="">{t("All database types")}</option>
+              {engines.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.label}
+                </option>
+              ))}
+            </select>
+          )}
           <select
             value={status}
             onChange={(e) => {
@@ -308,6 +382,7 @@ export default function HistoryPanel({ refreshKey }) {
                 </span>
                 <span className="mt-2 block truncate text-[13px]">
                   <span className="font-semibold text-sky-200">{entry.backup_from.database}</span>
+                  {entry.engine !== "postgres" && <EngineTag label={entry.engine_label} />}
                   <span className="mx-1.5 text-accent-soft rtl:inline-block rtl:rotate-180">→</span>
                   <span className="font-semibold text-fuchsia-200">{entry.restore_to.database}</span>
                   <TargetBadge host={entry.restore_to.host} />
@@ -372,8 +447,9 @@ export default function HistoryPanel({ refreshKey }) {
                       <span className="inline-flex flex-wrap items-center gap-2">
                         <span>
                           <span className="font-semibold text-sky-200">{entry.backup_from.database}</span>
+                          {entry.engine !== "postgres" && <EngineTag label={entry.engine_label} />}
                           <span className="block font-mono text-[10.5px] text-faint" dir="ltr">
-                            {endpoint(entry.backup_from)}
+                            {t(endpoint(entry.backup_from, entry.engine))}
                           </span>
                         </span>
                         <span className="text-accent-soft rtl:rotate-180">→</span>
@@ -381,7 +457,7 @@ export default function HistoryPanel({ refreshKey }) {
                           <span className="font-semibold text-fuchsia-200">{entry.restore_to.database}</span>
                           <TargetBadge host={entry.restore_to.host} />
                           <span className="block font-mono text-[10.5px] text-faint" dir="ltr">
-                            {endpoint(entry.restore_to)}
+                            {t(endpoint(entry.restore_to, entry.engine))}
                           </span>
                         </span>
                       </span>

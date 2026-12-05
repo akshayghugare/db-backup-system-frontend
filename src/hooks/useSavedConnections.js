@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import { deleteConnection, getConnectionCredentials, listConnections, renameConnection, saveConnection } from "../api/backup.js";
+import { deleteConnection, getConnectionCredentials, listConnections, renameConnection, saveConnection, updateConnection } from "../api/backup.js";
 import { toPayload } from "../utils/format.js";
 
 const REMEMBER_KEY = "db-backup-local:remember-connections";
@@ -23,12 +23,13 @@ export default function useSavedConnections() {
   const [state, setState] = useState({ items: [], loading: true, error: null, enabled: true, unavailable: false });
   const [remember, setRememberState] = useState(readRemember);
   const mounted = useRef(true);
-  useEffect(
-    () => () => {
+  // Set on every mount: React StrictMode (development) mounts, unmounts and mounts again.
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
       mounted.current = false;
-    },
-    [],
-  );
+    };
+  }, []);
 
   const refresh = useCallback(async () => {
     setState((current) => ({ ...current, loading: true, error: null }));
@@ -75,6 +76,13 @@ export default function useSavedConnections() {
     return entry;
   }, []);
 
+  /** Edits the connection itself (an empty password keeps the saved one unless keepPassword is false). */
+  const update = useCallback(async (id, form, { label, keepPassword = true } = {}) => {
+    const entry = await updateConnection(id, { credentials: toPayload(form), label, keepPassword });
+    if (mounted.current) setState((current) => ({ ...current, items: current.items.map((item) => (item.id === id ? entry : item)) }));
+    return entry;
+  }, []);
+
   const remove = useCallback(async (id) => {
     await deleteConnection(id);
     if (mounted.current) setState((current) => ({ ...current, items: current.items.filter((item) => item.id !== id) }));
@@ -99,7 +107,7 @@ export default function useSavedConnections() {
   );
 
   return useMemo(
-    () => ({ ...state, remember, setRemember, refresh, save, reveal, rename, remove, rememberRun }),
-    [state, remember, setRemember, refresh, save, reveal, rename, remove, rememberRun],
+    () => ({ ...state, remember, setRemember, refresh, save, reveal, rename, update, remove, rememberRun }),
+    [state, remember, setRemember, refresh, save, reveal, rename, update, remove, rememberRun],
   );
 }

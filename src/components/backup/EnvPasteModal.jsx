@@ -4,8 +4,9 @@ import CopyButton from "../billing/CopyButton.jsx";
 import Dialog from "../Dialog.jsx";
 import { AlertIcon, CheckCircleIcon, ClipboardIcon, CodeIcon, EyeIcon, EyeOffIcon, FileTextIcon, SparklesIcon, XCircleIcon } from "../Icons.jsx";
 import { useT } from "../../i18n/I18nContext.jsx";
-import { ENV_KEYS, MAX_ENV_TEXT, exampleConfig, parseEnvConfig } from "../../utils/envConfig.js";
-import { isRestoreHostAllowed, validateCredentials } from "../../utils/format.js";
+import { envKeysFor, findEngine } from "../../utils/engines.js";
+import { MAX_ENV_TEXT, exampleConfig, parseEnvConfig } from "../../utils/envConfig.js";
+import { hostOf, isRestoreHostAllowed, toFormValues, validateCredentials } from "../../utils/format.js";
 
 /** Example with the keys and the values coloured differently, so it is obvious which part to replace. */
 function ExampleBlock({ text }) {
@@ -31,7 +32,7 @@ function DetectedField({ name, value, state, source }) {
   const shown =
     value === undefined
       ? t("not found")
-      : name === "DB_SSL"
+      : name === "DB_SSL" || name === "DB_SRV"
         ? value
           ? t("On")
           : t("Off")
@@ -80,7 +81,7 @@ function DetectedField({ name, value, state, source }) {
  * "Paste .env" — like Render's "Add from .env": copy the example, replace the values, paste it back, and every field
  * is filled at once. Parsed in the browser; the pasted text is never stored or sent.
  */
-export default function EnvPasteModal({ side, sideLabel, target = "local", onClose, onApply }) {
+export default function EnvPasteModal({ side, sideLabel, target = "local", engine = "postgres", engines = [], onClose, onApply }) {
   const t = useT();
   const titleId = useId();
   const descId = useId();
@@ -90,22 +91,40 @@ export default function EnvPasteModal({ side, sideLabel, target = "local", onClo
   const [testAfter, setTestAfter] = useState(true);
   const [notice, setNotice] = useState(null);
   const [dragging, setDragging] = useState(false);
-  const example = exampleConfig(side, target);
+  const example = exampleConfig(side, target, engine);
 
-  const parsed = useMemo(() => parseEnvConfig(text, { side, target }), [text, side, target]);
+  const parsed = useMemo(() => parseEnvConfig(text, { side, target, engine }), [text, side, target, engine]);
   const errors = parsed.problems.filter((problem) => problem.kind === "error");
   const warnings = parsed.problems.filter((problem) => problem.kind === "warning");
 
-  const merged = { DB_HOST: "", DB_PORT: "5432", DB_USER: "", DB_PASSWORD: "", DB_NAME: "", DB_SSL: false, ...parsed.values };
+  // The pasted settings may be for another database type: then both sides switch to it.
+  const detected = findEngine(engines, parsed.engine);
+  const known = engines.some((item) => item.id === parsed.engine);
+  const switchesEngine = !parsed.empty && parsed.engine !== engine;
+  const engineProblem =
+    parsed.empty || (known && detected.available !== false)
+      ? null
+      : known
+        ? t(detected.message || "This database type is not available here.")
+        : t("This server does not support {engine} yet.", { engine: parsed.engine });
+  const envKeys = envKeysFor(known ? detected : null).filter((key) => key !== "DB_SRV" || parsed.values.DB_SRV !== undefined);
+  const optionalKey = (key) =>
+    ["DB_INSTANCE", "DB_AUTH_SOURCE", "DB_REPLICA_SET", "DB_SRV"].includes(key) ||
+    (key === "DB_NAME" && ["oracle", "redis"].includes(parsed.engine)) ||
+    (key === "DB_USER" && detected.user === "optional");
+
+  const merged = toFormValues(parsed.values, parsed.engine);
   const invalid = parsed.empty ? null : validateCredentials(merged, sideLabel);
-  const ready = !parsed.empty && errors.length === 0 && !invalid;
+  const ready = !parsed.empty && errors.length === 0 && !invalid && !engineProblem;
 
   // Restore TO: the pasted host decides between "Local database" and "Deployed database".
-  const nextTarget = side === "to" && parsed.values.DB_HOST ? (isRestoreHostAllowed(parsed.values.DB_HOST) ? "local" : "remote") : target;
+  const nextTarget =
+    side === "to" && (parsed.values.DB_HOST || parsed.engine === "sqlite") ? (isRestoreHostAllowed(hostOf(merged)) ? "local" : "remote") : target;
   const switchesTarget = side === "to" && ready && nextTarget !== target;
 
-  const stateOf = (key) => (parsed.values[key] === undefined ? "missing" : parsed.defaults.includes(key) ? "default" : "found");
-  const foundCount = ENV_KEYS.filter((key) => stateOf(key) === "found").length;
+  const stateOf = (key) =>
+    parsed.values[key] === undefined ? (optionalKey(key) ? "default" : "missing") : parsed.defaults.includes(key) ? "default" : "found";
+  const foundCount = envKeys.filter((key) => parsed.values[key] !== undefined && !parsed.defaults.includes(key)).length;
 
   const loadText = (value, source) => {
     if (value.length > MAX_ENV_TEXT) {
@@ -145,7 +164,7 @@ export default function EnvPasteModal({ side, sideLabel, target = "local", onClo
 
   const apply = () => {
     if (!ready) return;
-    onApply({ ...merged, DB_PORT: String(merged.DB_PORT) }, { test: testAfter, target: nextTarget });
+    onApply(merged, { test: testAfter, target: nextTarget, engine: parsed.engine });
   };
 
   return (
@@ -246,11 +265,17 @@ export default function EnvPasteModal({ side, sideLabel, target = "local", onClo
             autoComplete="off"
             autoCapitalize="off"
             dir="ltr"
-            placeholder={"DB_HOST=…\nDB_PORT=5432\nDB_NAME=…\nDB_USER=…\nDB_PASSWORD=…\nDB_SSL=true"}
+            placeholder={
+              engine === "sqlite"
+                ? "DB_FILE=C:\\data\\app.db"
+                : ["DB_HOST=…", `DB_PORT=${findEngine(engines, engine).default_port || 5432}`, "DB_NAME=…", "DB_USER=…", "DB_PASSWORD=…", "DB_SSL=true"].join("\n")
+            }
             className={`field h-auto min-h-[150px] resize-y py-2.5 font-mono text-[12.5px] leading-6 ${dragging ? "border-accent ring-4 ring-accent/20" : ""}`}
           />
           <p className="text-[11.5px] text-faint">
-            {t("Also accepted: DATABASE_URL=postgres://…, PGHOST / PGUSER / POSTGRES_PASSWORD…, export KEY=…, quotes, # comments, or a JSON object. Drop a .env file onto the box to load it.")}
+            {engine === "postgres"
+              ? t("Also accepted: DATABASE_URL=postgres://…, PGHOST / PGUSER / POSTGRES_PASSWORD…, export KEY=…, quotes, # comments, or a JSON object. Drop a .env file onto the box to load it.")
+              : t("Also accepted: a connection string (DATABASE_URL=…, MONGODB_URI=…, REDIS_URL=…, JDBC or ADO.NET), MYSQL_* / MONGO_* / REDIS_* style keys, export KEY=…, quotes, # comments, or a JSON object. Drop a .env file onto the box to load it.")}
           </p>
           {notice && (
             <p key={notice.text} className={`flex animate-fade-in items-start gap-1.5 text-[12px] ${notice.kind === "error" ? "text-rose-300" : "text-emerald-300"}`}>
@@ -268,10 +293,16 @@ export default function EnvPasteModal({ side, sideLabel, target = "local", onClo
                 <span className="me-1.5 inline-flex h-5 w-5 items-center justify-center rounded-md bg-accent/15 text-[11px] font-bold text-accent-soft">3</span>
                 {t("Detected")}
               </p>
-              <span className="text-[11.5px] tabular-nums text-faint">{t("{found} of {total} keys found", { found: foundCount, total: ENV_KEYS.length })}</span>
+              <span className="text-[11.5px] tabular-nums text-faint">{t("{found} of {total} keys found", { found: foundCount, total: envKeys.length })}</span>
             </div>
+            {switchesEngine && !engineProblem && (
+              <p className="flex items-start gap-2 rounded-lg border border-violet-500/30 bg-violet-500/[0.07] px-3 py-2 text-[12px] text-violet-100">
+                <AlertIcon className="mt-0.5 shrink-0 text-violet-300" />
+                {t("These are {engine} settings — the database type switches to {engine} for both sides.", { engine: detected.label })}
+              </p>
+            )}
             <div className="grid gap-2 sm:grid-cols-2">
-              {ENV_KEYS.map((key) => (
+              {envKeys.map((key) => (
                 <DetectedField key={key} name={key} value={parsed.values[key]} state={stateOf(key)} source={parsed.sources[key]} />
               ))}
             </div>
@@ -300,7 +331,12 @@ export default function EnvPasteModal({ side, sideLabel, target = "local", onClo
                 <AlertIcon className="mt-0.5 shrink-0" /> {t(problem.text, problem.vars)}
               </p>
             ))}
-            {errors.length === 0 && invalid && (
+            {engineProblem && (
+              <p className="flex items-start gap-2 rounded-lg border border-rose-500/30 bg-rose-500/[0.06] px-3 py-2 text-[12px] text-rose-200">
+                <AlertIcon className="mt-0.5 shrink-0" /> {engineProblem}
+              </p>
+            )}
+            {errors.length === 0 && !engineProblem && invalid && (
               <p className="flex items-start gap-2 rounded-lg border border-rose-500/30 bg-rose-500/[0.06] px-3 py-2 text-[12px] text-rose-200">
                 <AlertIcon className="mt-0.5 shrink-0" /> {invalid}
               </p>

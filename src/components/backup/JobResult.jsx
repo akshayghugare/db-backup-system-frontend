@@ -1,7 +1,8 @@
 import { useState } from "react";
 
 import { formatDuration } from "../../utils/format.js";
-import { CheckIcon, ChevronDownIcon, ClockIcon, XCircleIcon } from "../Icons.jsx";
+import { AlertIcon, CheckIcon, ChevronDownIcon, ClockIcon, XCircleIcon } from "../Icons.jsx";
+import { objectsOf } from "../../utils/engines.js";
 import { AnimatedNumber, ProgressBar, StatusPill } from "../ui.jsx";
 import { useT } from "../../i18n/I18nContext.jsx";
 
@@ -38,7 +39,8 @@ export function JobCompleted({ job }) {
   const [showTables, setShowTables] = useState(false);
   const result = job.result;
   const copied = result.copied;
-  const tiles = [
+  // Each engine says what to show (summary_items); results recorded before that existed are PostgreSQL ones.
+  const legacyTiles = [
     ["Tables", copied.tables, true],
     ["Rows", copied.rows, true],
     ["Schemas", copied.schemas],
@@ -52,6 +54,12 @@ export function JobCompleted({ job }) {
     ["Triggers", copied.triggers],
     ["Extensions", copied.extensions],
   ];
+  const tiles = Array.isArray(result.summary_items)
+    ? result.summary_items.map((item) => [item.label, item.value, Boolean(item.primary)])
+    : legacyTiles;
+  const engineLabel = result.engine_label || "PostgreSQL";
+  const objects = objectsOf(result.engine);
+  const notes = Array.isArray(result.notes) ? result.notes.filter(Boolean) : [];
   const longest = Math.max(1, ...result.steps.map((step) => step.duration_ms));
 
   return (
@@ -73,12 +81,14 @@ export function JobCompleted({ job }) {
           </div>
           <p className="mt-1 text-[13px] text-ink/90">{result.message}</p>
           <p className="mt-1.5 text-[12px] leading-relaxed text-faint">
-            {t("Backup FROM")} <span className="text-sky-300">{result.source.database}</span> (PostgreSQL {result.source.server_version}){" "}
+            {t("Backup FROM")} <span className="text-sky-300">{result.source.database}</span> ({engineLabel} {result.source.server_version}){" "}
             <span className="inline-block rtl:rotate-180">→</span> {t("Restore TO")}{" "}
-            <span className="text-fuchsia-300">{result.destination.database}</span> (PostgreSQL {result.destination.server_version}).{" "}
+            <span className="text-fuchsia-300">{result.destination.database}</span> ({engineLabel} {result.destination.server_version}).{" "}
             {result.destination.was_empty
               ? t("The destination was empty.")
-              : t("{count} existing tables in the destination were replaced.", { count: result.destination.replaced_tables })}
+              : objects === "tables"
+                ? t("{count} existing tables in the destination were replaced.", { count: result.destination.replaced_tables })
+                : t("{count} existing {noun} in the destination were replaced.", { count: result.destination.replaced_tables, noun: t(objects) })}
             {result.mode === "SELECTED" &&
               ` ${
                 result.auto_included_tables.length > 0
@@ -91,6 +101,16 @@ export function JobCompleted({ job }) {
           </p>
         </div>
       </div>
+
+      {notes.length > 0 && (
+        <ul className="space-y-1.5 border-b border-line px-5 py-3">
+          {notes.map((note) => (
+            <li key={note} className="flex items-start gap-2 text-[12px] text-amber-200">
+              <AlertIcon size={13} className="mt-px shrink-0 text-amber-400" /> <span className="break-words">{note}</span>
+            </li>
+          ))}
+        </ul>
+      )}
 
       <div className="stagger grid grid-cols-2 gap-2.5 p-5 sm:grid-cols-4 lg:grid-cols-6">
         {tiles.map(([label, value, highlight]) => (
@@ -134,8 +154,16 @@ export function JobCompleted({ job }) {
           >
             <ChevronDownIcon size={12} className={`transition-transform duration-200 ${showTables ? "rotate-180" : ""}`} />
             {showTables
-              ? t("Hide rows copied per table ({count})", { count: result.tables.length })
-              : t("Show rows copied per table ({count})", { count: result.tables.length })}
+              ? objects === "tables"
+                ? t("Hide rows copied per table ({count})", { count: result.tables.length })
+                : objects === "collections"
+                  ? t("Hide documents copied per collection ({count})", { count: result.tables.length })
+                  : t("Hide details")
+              : objects === "tables"
+                ? t("Show rows copied per table ({count})", { count: result.tables.length })
+                : objects === "collections"
+                  ? t("Show documents copied per collection ({count})", { count: result.tables.length })
+                  : t("Show details")}
           </button>
           {showTables && (
             <ul className="max-h-72 animate-fade-in space-y-0.5 overflow-auto rounded-xl border border-line p-2 text-[12.5px]">

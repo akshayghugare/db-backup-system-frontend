@@ -1,11 +1,15 @@
-import { Fragment, useRef } from "react";
+import { Fragment, useRef, useState } from "react";
 
 import { formatBytes, formatDuration, formatNumber } from "../../utils/format.js";
-import { ActivityIcon, AlertIcon, ArrowRightIcon, CheckIcon, ClockIcon, DownloadIcon, LayersIcon, TableIcon, ZapIcon } from "../Icons.jsx";
+import { ActivityIcon, AlertIcon, ArrowRightIcon, BanIcon, CheckIcon, ClockIcon, DownloadIcon, LayersIcon, SpinnerIcon, TableIcon, ZapIcon } from "../Icons.jsx";
+import { objectsOf } from "../../utils/engines.js";
 import { ProgressBar, ProgressRing, StatusPill } from "../ui.jsx";
 import { useT } from "../../i18n/I18nContext.jsx";
 
 export const DATA_STEP = "Copying table data";
+
+/** The step that copies the data — its name depends on the database type (the job says which). */
+export const dataStepOf = (job) => job?.data_step || DATA_STEP;
 
 /** Renders a translated sentence whose {slot} placeholders are replaced by React nodes. */
 const withSlots = (text, slots) =>
@@ -20,12 +24,13 @@ const withSlots = (text, slots) =>
 export const jobPercent = (job) => {
   if (job.status === "COMPLETED") return 100;
   const { steps, progress } = job;
+  const DATA = dataStepOf(job);
   const index = steps.indexOf(progress.current_step);
   if (index < 0) return job.status === "PENDING" ? 0 : 1;
-  const weight = (step) => (step === DATA_STEP ? Math.max(1, steps.length - 1) : 1);
+  const weight = (step) => (step === DATA ? Math.max(1, steps.length - 1) : 1);
   const total = steps.reduce((sum, step) => sum + weight(step), 0);
   const before = steps.slice(0, index).reduce((sum, step) => sum + weight(step), 0);
-  const inStep = progress.current_step === DATA_STEP && progress.tables_total > 0 ? progress.tables_done / progress.tables_total : 0;
+  const inStep = progress.current_step === DATA && progress.tables_total > 0 ? progress.tables_done / progress.tables_total : 0;
   return Math.min(99, Math.round(((before + inStep * weight(progress.current_step)) / total) * 100));
 };
 
@@ -73,13 +78,26 @@ export function TopProgress({ percent }) {
   );
 }
 
-export default function JobProgress({ job, now, connectionIssue }) {
+export default function JobProgress({ job, now, connectionIssue, onCancel }) {
   const t = useT();
   const { progress } = job;
   const startedAt = job.started_at ? Date.parse(job.started_at) : Date.parse(job.created_at);
   const currentIndex = job.steps.indexOf(progress.current_step);
   const percent = jobPercent(job);
-  const copyingData = progress.current_step === DATA_STEP;
+  const copyingData = progress.current_step === dataStepOf(job);
+  const objects = objectsOf(job.engine);
+  const [cancelState, setCancelState] = useState({ asking: false, busy: false, error: null });
+  const cancelRequested = Boolean(job.cancel_requested);
+  const canCancel = Boolean(onCancel) && job.cancellable !== false && !cancelRequested;
+  const cancel = async () => {
+    setCancelState({ asking: false, busy: true, error: null });
+    try {
+      await onCancel(job);
+      setCancelState({ asking: false, busy: false, error: null });
+    } catch (error) {
+      setCancelState({ asking: false, busy: false, error: error.message });
+    }
+  };
   const rate = useTransferRate(progress.bytes_copied, copyingData);
   const tableFraction = progress.tables_total > 0 ? (progress.tables_done / progress.tables_total) * 100 : 0;
   const stepNumber = currentIndex >= 0 ? currentIndex + 1 : 0;
@@ -105,8 +123,42 @@ export default function JobProgress({ job, now, connectionIssue }) {
               </span>
               {t("Backup & restore running")}
             </p>
-            <StatusPill status={job.status} label={t(job.status_label)} />
+            <span className="flex items-center gap-2">
+              {cancelRequested ? (
+                <span className="inline-flex items-center gap-1.5 rounded-md bg-amber-500/10 px-2 py-0.5 text-[11px] font-semibold text-amber-300 ring-1 ring-inset ring-amber-400/30">
+                  <SpinnerIcon size={10} /> {t("Cancelling…")}
+                </span>
+              ) : (
+                canCancel &&
+                !cancelState.asking && (
+                  <button type="button" className="btn-ghost btn-sm" onClick={() => setCancelState({ asking: true, busy: false, error: null })} disabled={cancelState.busy}>
+                    {cancelState.busy ? <SpinnerIcon /> : <BanIcon size={12} />} {t("Cancel")}
+                  </button>
+                )
+              )}
+              <StatusPill status={job.status} label={t(job.status_label)} />
+            </span>
           </div>
+          {cancelState.asking && !cancelRequested && (
+            <div className="flex animate-fade-in flex-wrap items-center justify-end gap-2 rounded-xl border border-rose-500/30 bg-rose-500/[0.06] px-3 py-2">
+              <span className="me-auto text-[12px] text-rose-200">
+                {job.safety === "none"
+                  ? t("Stop the copy? Restore TO may be left partly restored — run it again with Overwrite afterwards.")
+                  : t("Stop the copy? Everything done so far is undone and Restore TO keeps its previous data.")}
+              </span>
+              <button type="button" className="btn-ghost btn-sm" onClick={() => setCancelState({ asking: false, busy: false, error: null })}>
+                {t("Keep running")}
+              </button>
+              <button
+                type="button"
+                className="btn-sm inline-flex items-center gap-1.5 rounded-lg bg-rose-600 px-2.5 text-xs font-semibold text-white transition hover:bg-rose-500"
+                onClick={() => void cancel()}
+              >
+                <BanIcon size={12} /> {t("Stop the copy")}
+              </button>
+            </div>
+          )}
+          {cancelState.error && <p className="text-[12px] text-rose-300">{cancelState.error}</p>}
 
           <h3 className="flex flex-wrap items-center gap-2 text-lg font-bold">
             <span className="inline-flex items-center gap-1.5 rounded-lg bg-sky-500/10 px-2 py-0.5 text-sky-200 ring-1 ring-inset ring-sky-400/25">
@@ -135,6 +187,7 @@ export default function JobProgress({ job, now, connectionIssue }) {
             </span>
             <span className="inline-flex items-center gap-1.5">
               <TableIcon size={12} className="text-accent-soft" />
+              {job.engine_label && <span className="text-faint">{job.engine_label} · </span>}
               {job.mode === "SELECTED" ? t("Selected tables") : t("Full copy")}
             </span>
           </div>
@@ -151,7 +204,9 @@ export default function JobProgress({ job, now, connectionIssue }) {
             </p>
             {copyingData && progress.tables_total > 0 && (
               <span className="text-[12px] tabular-nums text-violet-200">
-                {t("{done} / {total} tables", { done: formatNumber(progress.tables_done), total: formatNumber(progress.tables_total) })}
+                {objects === "tables"
+                  ? t("{done} / {total} tables", { done: formatNumber(progress.tables_done), total: formatNumber(progress.tables_total) })
+                  : t("{done} / {total} {noun}", { done: formatNumber(progress.tables_done), total: formatNumber(progress.tables_total), noun: t(objects) })}
               </span>
             )}
           </div>
@@ -164,7 +219,11 @@ export default function JobProgress({ job, now, connectionIssue }) {
 
         {(copyingData || progress.bytes_copied > 0) && (
           <div className="stagger grid gap-3 sm:grid-cols-3">
-            <StatTile icon={<TableIcon size={11} />} label={t("Tables copied")} sub={t("{percent}% of tables", { percent: Math.round(tableFraction) })}>
+            <StatTile
+              icon={<TableIcon size={11} />}
+              label={objects === "collections" ? t("Collections copied") : objects === "keys" ? t("Keys copied") : t("Tables copied")}
+              sub={t("{percent}% done", { percent: Math.round(tableFraction) })}
+            >
               {formatNumber(progress.tables_done)}
               <span className="text-[13px] font-medium text-faint"> / {formatNumber(progress.tables_total)}</span>
             </StatTile>

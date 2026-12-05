@@ -1,7 +1,7 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 
-import { fetchConfig, getActiveJob, getJob, listTables, startJob } from "../api/backup.js";
+import { cancelJob, fetchConfig, getActiveJob, getJob, listTables, startJob } from "../api/backup.js";
 import { ACTIVATION_REASONS } from "../api/billing.js";
 import CredentialsPanel from "../components/backup/CredentialsPanel.jsx";
 import JobProgress, { TopProgress, jobPercent } from "../components/backup/JobProgress.jsx";
@@ -18,10 +18,32 @@ import UpgradeCard from "../components/billing/UpgradeCard.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
 import { useBilling } from "../context/BillingContext.jsx";
 import useSavedConnections from "../hooks/useSavedConnections.js";
-import { EMPTY_FORM, formatNumber, isRestoreHostAllowed, toPayload, validateCredentials } from "../utils/format.js";
+import { DEFAULT_ENGINE, FALLBACK_ENGINES, SAFETY_TEXT, findEngine } from "../utils/engines.js";
+import {
+  effectiveName,
+  emptyForm,
+  endpointOf,
+  formatNumber,
+  hostOf,
+  isRestoreHostAllowed,
+  sameDatabase,
+  toPayload,
+  validateCredentials,
+} from "../utils/format.js";
 import { translate, useT } from "../i18n/I18nContext.jsx";
 
 const POLL_INTERVAL_MS = 1500;
+// The database type picked last time (not a secret — connection details are never stored in the browser).
+const ENGINE_KEY = "db-backup-local:engine";
+const readEngine = () => {
+  try {
+    return localStorage.getItem(ENGINE_KEY) || DEFAULT_ENGINE;
+  } catch {
+    return DEFAULT_ENGINE;
+  }
+};
+// Keys whose change makes the loaded table list of Backup FROM out of date.
+const SOURCE_KEYS = ["DB_ENGINE", "DB_HOST", "DB_PORT", "DB_NAME", "DB_USER", "DB_SSL", "DB_FILE", "DB_SERVICE", "DB_INSTANCE", "DB_AUTH_SOURCE", "DB_REPLICA_SET", "DB_SRV"];
 const DEFAULT_NOT_LOCAL =
   "Restore to staging or remote databases is not allowed. You can only restore backups to the local development database (localhost).";
 const isActive = (job) => job && (job.status === "PENDING" || job.status === "IN_PROGRESS");
@@ -81,14 +103,59 @@ function FlowEndpoint({ tone, label, name, host, note }) {
   );
 }
 
-function FlowHero({ from, to, mode, selectedCount, running, percent, restoreTarget }) {
+/** Picks the database type for both sides (they must be the same). Only engines this server implements are listed. */
+function EnginePicker({ engines, engine, onChange, disabled }) {
   const t = useT();
-  const host = (form) => (form.DB_HOST.trim() ? `${form.DB_HOST.trim()}:${form.DB_PORT}` : "");
+  const unavailable = engines.filter((item) => item.available === false);
+  return (
+    <section className="panel animate-fade-up overflow-hidden" aria-label={t("Database type")}>
+      <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:p-5">
+        <div className="flex min-w-0 items-center gap-3">
+          <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent/15 text-accent-soft ring-1 ring-inset ring-accent/30">
+            <DatabaseIcon size={17} />
+          </span>
+          <div className="min-w-0">
+            <label htmlFor="engine-select" className="block text-[13.5px] font-semibold text-ink">
+              {t("Database type")} <code className="tech ms-1">DB_ENGINE</code>
+            </label>
+            <p className="text-[11.5px] text-faint">{t("Backup FROM and Restore TO are always the same type.")}</p>
+          </div>
+        </div>
+        <select
+          id="engine-select"
+          value={engine.id}
+          onChange={(event) => onChange(event.target.value)}
+          disabled={disabled}
+          className="field h-10 w-full font-medium sm:ms-auto sm:w-64"
+        >
+          {engines.map((item) => (
+            <option key={item.id} value={item.id} disabled={item.available === false}>
+              {item.label}
+              {item.available === false ? ` — ${item.desktop_only ? t("desktop app only") : t("not available here")}` : ""}
+            </option>
+          ))}
+        </select>
+      </div>
+      <div className="border-t border-line bg-raised/20 px-4 py-2.5 text-[11.5px] leading-relaxed text-muted sm:px-5">
+        {t(SAFETY_TEXT[engine.safety] ?? SAFETY_TEXT.transaction)}
+        {unavailable.some((item) => item.desktop_only) && (
+          <span className="mt-1 flex flex-wrap items-center gap-x-2 text-faint">
+            {t("SQLite files can only be backed up and restored in the desktop app.")}
+            <DesktopDownloadButton variant="link" label={t("Get the desktop app")} />
+          </span>
+        )}
+      </div>
+    </section>
+  );
+}
+
+function FlowHero({ from, to, mode, selectedCount, running, percent, restoreTarget, engine }) {
+  const t = useT();
   return (
     <section className="panel relative mb-6 animate-fade-up overflow-hidden p-4 sm:p-5">
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(600px_160px_at_50%_0%,rgb(139_92_246/0.12),transparent)]" />
       <div className="relative flex flex-col items-stretch gap-3 md:flex-row md:items-center">
-        <FlowEndpoint tone="from" label={t("Backup FROM · read only")} name={from.DB_NAME.trim()} host={host(from)} note={t("Source database")} />
+        <FlowEndpoint tone="from" label={t("Backup FROM · read only")} name={effectiveName(from)} host={endpointOf(from)} note={t("Source database")} />
 
         <div className="flex shrink-0 flex-col items-center justify-center gap-1.5 px-2 md:w-52">
           <svg viewBox="0 0 200 16" className="hidden h-4 w-full md:block" preserveAspectRatio="none" aria-hidden>
@@ -120,9 +187,16 @@ function FlowHero({ from, to, mode, selectedCount, running, percent, restoreTarg
                 <SpinnerIcon size={11} /> {t("Copying · {percent}%", { percent })}
               </>
             ) : mode === "SELECTED" ? (
-              t(selectedCount === 1 ? "{count} selected table" : "{count} selected tables", { count: formatNumber(selectedCount) })
+              engine.objects === "collections" ? (
+                t(selectedCount === 1 ? "{count} selected collection" : "{count} selected collections", { count: formatNumber(selectedCount) })
+              ) : (
+                t(selectedCount === 1 ? "{count} selected table" : "{count} selected tables", { count: formatNumber(selectedCount) })
+              )
             ) : (
-              t("Full copy")
+              <>
+                {engine.id !== DEFAULT_ENGINE && `${engine.label} · `}
+                {t("Full copy")}
+              </>
             )}
           </span>
         </div>
@@ -130,8 +204,8 @@ function FlowHero({ from, to, mode, selectedCount, running, percent, restoreTarg
         <FlowEndpoint
           tone="to"
           label={restoreTarget === "remote" ? t("Restore TO · deployed · gets replaced") : t("Restore TO · local · gets replaced")}
-          name={to.DB_NAME.trim()}
-          host={host(to)}
+          name={effectiveName(to)}
+          host={endpointOf(to)}
           note={restoreTarget === "remote" ? t("Deployed destination") : t("Local destination")}
         />
       </div>
@@ -181,8 +255,14 @@ function BackupRestoreWorkspace() {
   const [upgradeReason, setUpgradeReason] = useState(null);
   const navigate = useNavigate();
   const outOfRuns = plan?.tier === "free" && plan.can_run === false && !ACTIVATION_REASONS.includes(plan.blocking_reason);
-  const [from, setFrom] = useState({ ...EMPTY_FORM, DB_SSL: true });
-  const [to, setTo] = useState({ ...EMPTY_FORM });
+  // Supported database types (from the server) and the one picked for both sides.
+  const [engines, setEngines] = useState(FALLBACK_ENGINES);
+  const [engineId, setEngineId] = useState(readEngine);
+  const engine = findEngine(engines, engineId);
+  const [from, setFrom] = useState(() => emptyForm(readEngine(), { DB_SSL: true }));
+  const [to, setTo] = useState(() => emptyForm(readEngine()));
+  // What was typed for the other database types, so switching back and forth loses nothing (memory only).
+  const draftsRef = useRef({});
   const [overwrite, setOverwrite] = useState(false);
   const [confirmName, setConfirmName] = useState("");
   const [mode, setMode] = useState("FULL");
@@ -215,6 +295,8 @@ function BackupRestoreWorkspace() {
   useEffect(() => {
     fetchConfig()
       .then((config) => {
+        // An older server without "engines" only does PostgreSQL.
+        setEngines(Array.isArray(config.engines) && config.engines.length > 0 ? config.engines : [...FALLBACK_ENGINES]);
         setNotLocalMessage(config.restore_not_local_message);
         const local = config.restore_targets?.local ?? { available: config.restore_available !== false, message: config.restore_unavailable_message };
         setRestoreUnavailable(local.available === false ? local.message : null);
@@ -292,13 +374,63 @@ function BackupRestoreWorkspace() {
     };
   }, [running, job?.id, refreshJobs]);
 
+  /**
+   * Switches both sides to another database type. What was typed for the current type is kept (in memory) for when the
+   * user switches back. filled: { side, values } — a side that was just filled for the new type (paste, saved connection…).
+   */
+  const switchEngine = (next, filled = null) => {
+    if (next === engineId && !filled) return;
+    const spec = findEngine(engines, next);
+    draftsRef.current[engineId] = { from, to };
+    const draft = draftsRef.current[next] ?? { from: emptyForm(next, { DB_SSL: true }), to: emptyForm(next, { DB_SSL: restoreTarget === "remote" }) };
+    const nextFrom = filled?.side === "from" ? filled.values : draft.from;
+    const nextTo = filled?.side === "to" ? filled.values : draft.to;
+    setEngineId(next);
+    setFrom(nextFrom);
+    setTo(nextTo);
+    try {
+      localStorage.setItem(ENGINE_KEY, next);
+    } catch {
+      /* storage unavailable */
+    }
+    // A SQLite file is always on this computer; otherwise the Restore TO host decides (when there is one).
+    if (next === "sqlite") setRestoreTarget("local");
+    else if (hostOf(nextTo)) setRestoreTarget(isRestoreHostAllowed(hostOf(nextTo)) ? "local" : "remote");
+    setTablesState({ loading: false, data: null, error: null });
+    setSelected(new Set());
+    if (spec.select === false) setMode("FULL");
+    setConfirmName("");
+    setOverwrite(false);
+    setStartError(null);
+  };
+
+  // The type picked last time may not exist (older server) or not run here (SQLite on the website).
+  useEffect(() => {
+    if (engines === FALLBACK_ENGINES && engineId !== DEFAULT_ENGINE) return; // wait for the server's list
+    const current = engines.find((item) => item.id === engineId);
+    if (!current || current.available === false) switchEngine(DEFAULT_ENGINE);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [engines]);
+
   const changeFrom = (next) => {
-    const sourceChanged = ["DB_HOST", "DB_PORT", "DB_NAME", "DB_USER", "DB_SSL"].some((key) => next[key] !== from[key]);
+    if (next.DB_ENGINE && next.DB_ENGINE !== engineId) {
+      switchEngine(next.DB_ENGINE, { side: "from", values: next });
+      return;
+    }
+    const sourceChanged = SOURCE_KEYS.some((key) => next[key] !== from[key]);
     setFrom(next);
     if (sourceChanged && tablesState.data) {
       setTablesState({ loading: false, data: null, error: null });
       setSelected(new Set());
     }
+  };
+
+  const changeTo = (next) => {
+    if (next.DB_ENGINE && next.DB_ENGINE !== engineId) {
+      switchEngine(next.DB_ENGINE, { side: "to", values: next });
+      return;
+    }
+    setTo(next);
   };
 
   const sourceProblem = validateCredentials(from, "Backup FROM");
@@ -323,45 +455,52 @@ function BackupRestoreWorkspace() {
 
   const required = useMemo(() => requiredParents(tablesState.data?.tables ?? [], selected), [tablesState.data, selected]);
 
-  const destinationName = to.DB_NAME.trim();
+  // The name the server will use for Restore TO (Oracle: upper case, SQLite: the file name, Redis: the number).
+  const destinationName = effectiveName(to);
+  const toHost = hostOf(to);
+  const collections = engine.objects === "collections";
   const REMOTE_IS_LOCAL = 'This host is this computer. Choose "Local database" for it, or enter the deployed server\'s host.';
   const hostWarning =
-    to.DB_HOST.trim() === ""
+    toHost === "" || engineId === "sqlite"
       ? null
       : restoreTarget === "remote"
-        ? isRestoreHostAllowed(to.DB_HOST)
+        ? isRestoreHostAllowed(toHost)
           ? REMOTE_IS_LOCAL
           : null
-        : isRestoreHostAllowed(to.DB_HOST)
+        : isRestoreHostAllowed(toHost)
           ? null
           : notLocalMessage;
 
   const problems = useMemo(() => {
-    const sameHost = (a, b) => {
-      const local = (value) => (["localhost", "127.0.0.1", "::1"].includes(value) ? "localhost" : value);
-      return local(a.trim().toLowerCase()) === local(b.trim().toLowerCase());
-    };
     const fromProblem = validateCredentials(from, "Backup FROM");
     const toProblem =
       validateCredentials(to, "Restore TO") ||
       (restoreTarget === "remote"
-        ? isRestoreHostAllowed(to.DB_HOST)
+        ? isRestoreHostAllowed(toHost)
           ? REMOTE_IS_LOCAL
           : null
-        : !isRestoreHostAllowed(to.DB_HOST)
+        : !isRestoreHostAllowed(toHost)
           ? notLocalMessage
           : restoreUnavailable);
-    const sameProblem =
-      sameHost(from.DB_HOST, to.DB_HOST) && Number(from.DB_PORT) === Number(to.DB_PORT) && from.DB_NAME.trim() === destinationName
-        ? "Backup FROM and Restore TO are the same database — choose a different destination"
-        : null;
+    const sameProblem = sameDatabase(from, to) ? "Backup FROM and Restore TO are the same database — choose a different destination" : null;
     const tablesProblem =
-      (mode === "SELECTED" && !tablesState.data ? "Load the table list and pick the tables to copy" : null) ||
-      (mode === "SELECTED" && selected.size === 0 ? "Select at least one table, or choose All tables" : null);
+      engine.select === false
+        ? null
+        : (mode === "SELECTED" && !tablesState.data
+            ? collections
+              ? "Load the collection list and pick the collections to copy"
+              : "Load the table list and pick the tables to copy"
+            : null) ||
+          (mode === "SELECTED" && selected.size === 0
+            ? collections
+              ? "Select at least one collection, or choose All collections"
+              : "Select at least one table, or choose All tables"
+            : null);
     return { fromProblem, toProblem, sameProblem, tablesProblem };
-  }, [from, to, destinationName, notLocalMessage, mode, tablesState.data, selected, restoreTarget, restoreUnavailable]);
+  }, [from, to, toHost, notLocalMessage, mode, tablesState.data, selected, restoreTarget, restoreUnavailable, engine.select, collections]);
 
-  const formError = problems.fromProblem || problems.toProblem || problems.sameProblem || problems.tablesProblem;
+  const engineProblem = engine.available === false ? engine.message || "This database type is not available here." : null;
+  const formError = engineProblem || problems.fromProblem || problems.toProblem || problems.sameProblem || problems.tablesProblem;
   const confirmed = destinationName !== "" && confirmName.trim() === destinationName;
   const canStart = !formError && confirmed && (restoreTarget === "local" || remoteAck) && !locked && !busyBy && !outOfRuns;
 
@@ -369,16 +508,38 @@ function BackupRestoreWorkspace() {
     { label: "Source database details", ok: !problems.fromProblem },
     { label: restoreTarget === "remote" ? "Deployed destination details" : "Local destination details", ok: !problems.toProblem },
     { label: "Source and destination differ", ok: !problems.fromProblem && !problems.toProblem && !problems.sameProblem },
-    { label: mode === "FULL" ? "Copy all tables" : "Tables selected", ok: !problems.tablesProblem },
+    {
+      label:
+        engine.select === false
+          ? "Copy everything"
+          : mode === "FULL"
+            ? collections
+              ? "Copy all collections"
+              : "Copy all tables"
+            : collections
+              ? "Collections selected"
+              : "Tables selected",
+      ok: !problems.tablesProblem,
+    },
     { label: "Destination name confirmed", ok: confirmed },
     ...(restoreTarget === "remote" ? [{ label: "Deployed restore confirmed", ok: remoteAck }] : []),
   ];
 
-  const selectionSummary = `${t(selected.size === 1 ? "Data for {count} selected table" : "Data for {count} selected tables", {
-    count: formatNumber(selected.size),
-  })}${required.size > 0 ? ` + ${t("{count} required by relationships", { count: formatNumber(required.size) })}` : ""}. ${t(
-    "Every other table is created empty.",
-  )}`;
+  const selectionSummary = collections
+    ? `${t(selected.size === 1 ? "Documents of {count} selected collection" : "Documents of {count} selected collections", {
+        count: formatNumber(selected.size),
+      })}. ${t("Every other collection is created empty.")}`
+    : `${t(selected.size === 1 ? "Data for {count} selected table" : "Data for {count} selected tables", {
+        count: formatNumber(selected.size),
+      })}${required.size > 0 ? ` + ${t("{count} required by relationships", { count: formatNumber(required.size) })}` : ""}. ${t(
+        "Every other table is created empty.",
+      )}`;
+
+  /** Cancel: the server stops at the next safe point; polling shows the outcome. */
+  const cancelRun = async (current) => {
+    const next = await cancelJob(current.id);
+    if (next) setJob((existing) => (existing && existing.id === next.id ? { ...existing, ...next } : existing));
+  };
 
   const start = async () => {
     setReviewing(false);
@@ -447,7 +608,7 @@ function BackupRestoreWorkspace() {
       subtitle={
         <>
           {t(
-            "Make a complete copy of one PostgreSQL database inside another — structure, tables, relationships, indexes, constraints, sequences and every record. It only runs when you press the button. Connection details are only saved to your account if you choose to remember them — passwords are stored encrypted.",
+            "Make a complete copy of one database inside another — PostgreSQL, MySQL, MariaDB, MongoDB, SQL Server, SQLite, Oracle, CockroachDB or Redis: structure, relationships, indexes, constraints, sequences, procedures, triggers and every record. It only runs when you press the button. Connection details are only saved to your account if you choose to remember them — passwords are stored encrypted.",
           )}
         </>
       }
@@ -468,11 +629,11 @@ function BackupRestoreWorkspace() {
         </Alert>
       )}
 
-      <FlowHero from={from} to={to} mode={mode} selectedCount={selected.size} running={running} percent={percent} restoreTarget={restoreTarget} />
+      <FlowHero from={from} to={to} mode={mode} selectedCount={selected.size} running={running} percent={percent} restoreTarget={restoreTarget} engine={engine} />
 
       {showStatus && (
         <div ref={statusRef} className="mb-6 scroll-mt-24">
-          {running && <JobProgress job={job} now={now} connectionIssue={connectionIssue} />}
+          {running && <JobProgress job={job} now={now} connectionIssue={connectionIssue} onCancel={cancelRun} />}
           {job.status === "FAILED" && <JobFailed job={job} />}
           {job.status === "COMPLETED" && <JobCompleted job={job} />}
           {job.status === "COMPLETED" && plan?.tier === "free" && plan.free_uses?.left > 0 && plan.free_uses.left <= 1 && (
@@ -483,12 +644,24 @@ function BackupRestoreWorkspace() {
 
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
         <div className="@container min-w-0 space-y-6">
+          <EnginePicker engines={engines} engine={engine} onChange={(next) => switchEngine(next)} disabled={locked} />
           <div className="grid items-stretch gap-6 @3xl:grid-cols-2">
-            <CredentialsPanel side="from" form={from} onChange={changeFrom} disabled={locked} restoreNotLocalMessage={notLocalMessage} saved={saved} />
+            <CredentialsPanel
+              side="from"
+              form={from}
+              onChange={changeFrom}
+              disabled={locked}
+              restoreNotLocalMessage={notLocalMessage}
+              saved={saved}
+              engine={engine}
+              engines={engines}
+            />
             <CredentialsPanel
               side="to"
               form={to}
-              onChange={setTo}
+              onChange={changeTo}
+              engine={engine}
+              engines={engines}
               disabled={locked}
               hostWarning={hostWarning}
               restoreNotLocalMessage={notLocalMessage}
@@ -508,6 +681,7 @@ function BackupRestoreWorkspace() {
             onSelectedChange={setSelected}
             disabled={locked}
             sourceProblem={sourceProblem}
+            engine={engine}
           />
         </div>
 
@@ -520,9 +694,7 @@ function BackupRestoreWorkspace() {
                 {t("Confirm and run")}
               </h2>
               <p className="mt-2 text-[12px] leading-relaxed text-muted">
-                {t(
-                  "The copy runs in one transaction: if anything fails, Restore TO is left exactly as it was. An app using Restore TO may pause until the copy finishes.",
-                )}
+                {t(SAFETY_TEXT[engine.safety] ?? SAFETY_TEXT.transaction)}
               </p>
             </div>
 
@@ -661,7 +833,7 @@ function BackupRestoreWorkspace() {
       </div>
 
       <div className="mt-6">
-        <HistoryPanel refreshKey={historyKey} />
+        <HistoryPanel refreshKey={historyKey} engines={engines} />
       </div>
 
       {reviewing && (
@@ -671,6 +843,7 @@ function BackupRestoreWorkspace() {
           overwrite={overwrite}
           restoreTarget={restoreTarget}
           mode={mode}
+          engine={engine}
           selectionSummary={selectionSummary}
           onCancel={() => setReviewing(false)}
           onConfirm={() => void start()}
