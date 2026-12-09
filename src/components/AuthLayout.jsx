@@ -6,6 +6,7 @@ import { isDesktopApp } from "../config/desktop.js";
 import { useT } from "../i18n/I18nContext.jsx";
 import { ArrowRightIcon, DownloadIcon, LayersIcon, LockIcon, RefreshIcon, ShieldIcon, UploadIcon, ZapIcon } from "./Icons.jsx";
 import OrbitalCore from "./OrbitalCore.jsx";
+import TypedEngine from "./TypedEngine.jsx";
 import PreferencesMenu from "./PreferencesMenu.jsx";
 import { Alert, BrandMark } from "./ui.jsx";
 import DesktopDownloadButton from "./DesktopDownload.jsx";
@@ -83,7 +84,10 @@ export default function AuthLayout({ title, subtitle, children, footer }) {
         <div className="relative space-y-8">
           <div className="animate-fade-up [animation-delay:80ms]">
             <h2 className="text-[44px] font-extralight leading-[1.02] tracking-[-0.045em] 2xl:text-[56px]">
-              {t("Copy any PostgreSQL database")}
+              {/* The database name types itself, cycling through every type the app copies (same as the landing page). */}
+              {t("Copy any {engine} database")
+                .split(/({engine})/)
+                .map((part, index) => (part === "{engine}" ? <TypedEngine key={index} /> : <span key={index}>{part}</span>))}
               <br />
               <span className="gradient-text font-light">{t("to your machine, safely.")}</span>
             </h2>

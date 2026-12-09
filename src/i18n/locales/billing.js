@@ -142,6 +142,7 @@ export default {
     "Restore TO localhost now works — same account and history as here.": "الاستعادة إلى localhost تعمل الآن — بنفس الحساب والسجل الموجودين هنا.",
     "Desktop app": "تطبيق سطح المكتب",
     "Restore straight into the PostgreSQL on your own computer (localhost).": "استعِد مباشرةً إلى PostgreSQL على جهازك (localhost).",
+    "Restore straight into the {engine} on your own computer (localhost).": "استعِد مباشرةً إلى {engine} على جهازك (localhost).",
     "This website runs in the cloud, so it can't reach a database on your machine. The desktop app is the same app — same login and history — running locally.":
       "يعمل هذا الموقع على السحابة، لذا لا يمكنه الوصول إلى قاعدة بيانات على جهازك. تطبيق سطح المكتب هو التطبيق نفسه — بنفس تسجيل الدخول والسجل — لكنه يعمل محليًا.",
     "Sign in on the desktop app and enter this {licenseKey}.": "سجّل الدخول في تطبيق سطح المكتب وأدخل {licenseKey} هذا.",
@@ -353,6 +354,7 @@ export default {
     "Restore TO localhost now works — same account and history as here.": "localhost पर रीस्टोर अब काम करता है — यहाँ जैसा ही अकाउंट और हिस्ट्री।",
     "Desktop app": "डेस्कटॉप ऐप",
     "Restore straight into the PostgreSQL on your own computer (localhost).": "सीधे अपने कंप्यूटर के PostgreSQL (localhost) में रीस्टोर करें।",
+    "Restore straight into the {engine} on your own computer (localhost).": "सीधे अपने कंप्यूटर के {engine} (localhost) में रीस्टोर करें।",
     "This website runs in the cloud, so it can't reach a database on your machine. The desktop app is the same app — same login and history — running locally.":
       "यह वेबसाइट क्लाउड में चलती है, इसलिए यह आपकी मशीन के डेटाबेस तक नहीं पहुँच सकती। डेस्कटॉप ऐप वही ऐप है — वही लॉगिन और हिस्ट्री — जो लोकल रूप से चलता है।",
     "Sign in on the desktop app and enter this {licenseKey}.": "डेस्कटॉप ऐप में साइन इन करें और यह {licenseKey} डालें।",

@@ -9,6 +9,7 @@ import { translate, useT } from "../i18n/I18nContext.jsx";
 import { formatBytes } from "../utils/format.js";
 import { AlertIcon, CheckIcon, CloseIcon, DatabaseIcon, DownloadIcon, KeyIcon, LockIcon, ServerIcon, ShieldIcon, SpinnerIcon, UserIcon } from "./Icons.jsx";
 import Portal from "./Portal.jsx";
+import TypedEngine, { renderSlots } from "./TypedEngine.jsx";
 
 const freeOps = (n) =>
   n == null
@@ -73,9 +74,12 @@ function DesktopDownloadModal({ onClose }) {
   const price = cheapest
     ? `${new Intl.NumberFormat("en-IN", { style: "currency", currency: cheapest.currency, maximumFractionDigits: 2 }).format(cheapest.amount)} / ${formatInterval(cheapest.interval)}`
     : null;
-  const [introBefore, introAfter = ""] = t(
-    "The website's server runs in the cloud, so it can't reach the PostgreSQL on your computer. The desktop app is this same app — same login, history and admin approvals — but it runs on your machine, so {feature} works."
-  ).split("{feature}");
+  const intro = renderSlots(
+    t(
+      "The website's server runs in the cloud, so it can't reach the {engine} on your computer. The desktop app is this same app — same login, history and admin approvals — but it runs on your machine, so {feature} works."
+    ),
+    { engine: <TypedEngine inline />, feature: <strong className="text-ink">{t("Restore TO localhost")}</strong> }
+  );
   const [startedBefore, startedAfter = ""] = t(
     "Your download has started — your browser shows its progress. When it finishes, open {file} from your Downloads."
   ).split("{file}");
@@ -131,9 +135,7 @@ function DesktopDownloadModal({ onClose }) {
 
         <div className="relative space-y-4 px-6 py-4">
           <p className="text-[13px] leading-relaxed text-muted">
-            {introBefore}
-            <strong className="text-ink">{t("Restore TO localhost")}</strong>
-            {introAfter}
+            {intro}
           </p>
 
           {!windows && (

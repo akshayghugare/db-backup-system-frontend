@@ -40,6 +40,7 @@ import {
 import { isDesktopApp } from "../config/desktop.js";
 import AppLayout from "../components/layout/AppLayout.jsx";
 import PendingApproval from "../components/PendingApproval.jsx";
+import TypedEngine from "../components/TypedEngine.jsx";
 import { Alert, EmptyState, LoadingDots, ProgressBar, SectionHeader, SkeletonRows, StatusPill } from "../components/ui.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
 import { useBilling } from "../context/BillingContext.jsx";
@@ -867,7 +868,7 @@ function DesktopSection({ data }) {
             )}
           </span>
         }
-        subtitle={t("Restore straight into the PostgreSQL on your own computer (localhost).")}
+        subtitle={renderSlots(t("Restore straight into the {engine} on your own computer (localhost)."), { engine: <TypedEngine inline /> })}
       />
       <div className="space-y-4 px-5 py-5">
         <p className="text-[13px] leading-relaxed text-muted">

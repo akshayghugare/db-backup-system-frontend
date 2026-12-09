@@ -38,6 +38,7 @@ import {
   ZapIcon,
 } from "../components/Icons.jsx";
 import PreferencesMenu from "../components/PreferencesMenu.jsx";
+import SharedTypedEngine from "../components/TypedEngine.jsx";
 import { BrandMark } from "../components/ui.jsx";
 import { useI18n } from "../i18n/I18nContext.jsx";
 
@@ -484,40 +485,10 @@ function EngineMono({ engine, size = "md" }) {
   );
 }
 
-/** Headline word that types out each database name in turn. */
+/** Headline word that types out each database name in turn (shared with the sign-in screen). */
+const ENGINE_LABELS = ENGINES.map((engine) => engine.label);
 function TypedEngine() {
-  const [index, setIndex] = useState(0);
-  const [text, setText] = useState(ENGINES[0].label);
-  const [phase, setPhase] = useState("hold"); // type | hold | erase
-
-  useEffect(() => {
-    const word = ENGINES[index].label;
-    if (prefersReducedMotion()) {
-      const timer = setTimeout(() => {
-        const next = (index + 1) % ENGINES.length;
-        setIndex(next);
-        setText(ENGINES[next].label);
-      }, 2400);
-      return () => clearTimeout(timer);
-    }
-    let timer;
-    if (phase === "hold") timer = setTimeout(() => setPhase("erase"), 1900);
-    else if (phase === "erase") {
-      if (text.length === 0) {
-        setIndex((index + 1) % ENGINES.length);
-        setPhase("type");
-      } else timer = setTimeout(() => setText(text.slice(0, -1)), 38);
-    } else if (text.length < word.length) timer = setTimeout(() => setText(word.slice(0, text.length + 1)), 75);
-    else setPhase("hold");
-    return () => clearTimeout(timer);
-  }, [index, phase, text]);
-
-  return (
-    // Its own line, so the headline does not reflow while the name is typed.
-    <span className="block min-h-[1.12em] whitespace-nowrap" dir="ltr">
-      <span className="type-caret gradient-text">{text}</span>
-    </span>
-  );
+  return <SharedTypedEngine words={ENGINE_LABELS} />;
 }
 
 /**
