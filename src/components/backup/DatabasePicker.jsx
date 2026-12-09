@@ -153,7 +153,7 @@ export default function DatabasePicker({ side, form, target, value, onChange, di
       {hint && !open && <span className="block text-xs text-faint">{hint}</span>}
 
       {open && (
-        <div className="absolute inset-x-0 top-full z-30 mt-1 animate-fade-in overflow-hidden rounded-xl border border-line-strong bg-panel shadow-2xl shadow-black/40">
+        <div className="absolute inset-x-0 top-full z-30 mt-1 animate-fade-in overflow-hidden rounded-xl glass-menu">
           <div className="flex items-center justify-between gap-2 border-b border-line px-3 py-2 text-[11px] text-faint">
             <span className="flex min-w-0 items-center gap-1.5">
               <SearchIcon size={11} />
@@ -201,7 +201,7 @@ export default function DatabasePicker({ side, form, target, value, onChange, di
                     <span className="min-w-0 flex-1 truncate font-mono" dir="ltr">
                       {item.name}
                     </span>
-                    {item.name === value && <span className="text-[10px] font-semibold uppercase tracking-wider text-emerald-300">{t("selected")}</span>}
+                    {item.name === value && <span className="text-[10px] font-mono font-medium uppercase tracking-wider text-emerald-300">{t("selected")}</span>}
                     {blocked && <span className="text-[10.5px] text-faint">{t("no access")}</span>}
                     {item.objects !== undefined && item.objects !== null && (
                       <span className="shrink-0 tabular-nums text-[11px] text-faint">{formatNumber(item.objects)}</span>

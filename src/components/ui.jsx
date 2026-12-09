@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import { useT } from "../i18n/I18nContext.jsx";
-import { AlertIcon, CheckCircleIcon, DatabaseIcon, EyeIcon, EyeOffIcon, XCircleIcon } from "./Icons.jsx";
+import { AlertIcon, CheckCircleIcon, EyeIcon, EyeOffIcon, XCircleIcon } from "./Icons.jsx";
 
 export function Field({ label, tech, hint, children }) {
   return (
@@ -57,13 +57,15 @@ export function Toggle({ checked, onChange, disabled, label }) {
       className="inline-flex items-center gap-2 text-[12px] font-medium text-muted disabled:cursor-not-allowed disabled:opacity-60"
     >
       <span
-        className={`relative h-[22px] w-[40px] rounded-full transition-all duration-300 ${
-          checked ? "bg-linear-to-r from-violet-600 to-fuchsia-500 shadow-[0_0_14px_-2px_rgb(168_85_247/0.7)]" : "bg-line-strong"
+        className={`relative h-[24px] w-[44px] rounded-full ring-1 ring-inset transition-all duration-300 ${
+          checked
+            ? "bg-linear-to-r from-purple-500 to-fuchsia-400 shadow-[0_0_16px_-2px_rgb(72_229_255/0.6)] ring-transparent"
+            : "bg-tint/10 ring-tint/15"
         }`}
       >
         <span
-          className={`absolute left-[3px] top-[3px] h-4 w-4 rounded-full bg-white shadow transition-transform duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] ${
-            checked ? "translate-x-[18px]" : ""
+          className={`absolute left-[3px] top-[3px] h-[18px] w-[18px] rounded-full shadow-[0_2px_6px_rgb(0_0_0/0.4)] transition-transform duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] ${
+            checked ? "translate-x-[20px] bg-white" : "bg-[#dde6ff]"
           }`}
         />
       </span>
@@ -75,10 +77,10 @@ export function Toggle({ checked, onChange, disabled, label }) {
 export function StepBadge({ children, done = false }) {
   return (
     <span
-      className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-[12px] font-bold transition-all duration-300 ${
+      className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full font-mono text-[11.5px] font-medium transition-all duration-300 ${
         done
-          ? "bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-400/40"
-          : "bg-linear-to-br from-violet-600 to-fuchsia-600 text-white shadow-md shadow-violet-950/60"
+          ? "bg-emerald-500/15 text-emerald-300 shadow-[0_0_14px_-4px_rgb(69_230_160/0.7)] ring-1 ring-emerald-400/45"
+          : "bg-[radial-gradient(circle_at_32%_28%,rgb(126_237_255/0.9),var(--color-accent)_58%,#2b2370)] text-white shadow-[0_0_16px_-4px_rgb(72_229_255/0.6)] ring-1 ring-inset ring-white/25"
       }`}
     >
       {done ? <CheckSmall /> : children}
@@ -107,45 +109,40 @@ const STATUS_STYLES = {
 export function StatusPill({ status, label }) {
   const style = STATUS_STYLES[status] ?? { box: "bg-raised text-muted ring-line", dot: "bg-faint" };
   return (
-    <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-semibold ring-1 ring-inset ${style.box}`}>
+    <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 font-mono text-[10px] font-medium uppercase leading-none tracking-[0.1em] ring-1 ring-inset ${style.box}`}>
       <span className="relative inline-flex h-1.5 w-1.5">
         {style.live && <span className={`absolute inset-0 rounded-full ${style.dot} animate-ping-slow`} />}
-        <span className={`relative h-1.5 w-1.5 rounded-full ${style.dot}`} />
+        <span className={`relative h-1.5 w-1.5 rounded-full shadow-[0_0_8px_currentColor] ${style.dot}`} />
       </span>
       {label}
     </span>
   );
 }
 
+/** Brand mark: a small planet with a spinning orbit ring (JARVIS Aurora Orbital core). */
 export function BrandMark({ size = "md" }) {
-  const box = size === "lg" ? "h-14 w-14 rounded-2xl" : size === "sm" ? "h-8 w-8 rounded-lg" : "h-10 w-10 rounded-xl";
-  const icon = size === "lg" ? 26 : size === "sm" ? 16 : 19;
-  return (
-    <span
-      className={`relative inline-flex shrink-0 items-center justify-center bg-linear-to-br from-violet-500 via-purple-600 to-fuchsia-600 text-white shadow-lg shadow-violet-900/50 ring-1 ring-inset ring-tint/20 ${box}`}
-    >
-      <DatabaseIcon size={icon} />
-    </span>
-  );
+  const box = size === "lg" ? "h-14 w-14" : size === "sm" ? "h-8 w-8" : "h-10 w-10";
+  return <span className={`brand-orb ${box}`} aria-hidden />;
 }
 
-/** Full-screen branded loader used while the session is checked. */
+/** Full-screen branded loader used while the session is checked: the core with two orbits. */
 export function BrandLoader({ label }) {
   const t = useT();
   const text = label ?? t("Loading…");
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center gap-5" role="status" aria-live="polite">
-      <div className="relative flex h-24 w-24 items-center justify-center">
-        <span className="absolute inset-0 rounded-full border-2 border-violet-500/15" />
-        <span className="absolute inset-0 animate-spin rounded-full border-2 border-transparent border-t-violet-400 border-r-fuchsia-400" />
-        <span className="absolute inset-3 animate-spin-slow rounded-full border-2 border-transparent border-b-purple-400/70 [animation-direction:reverse]" />
-        <span className="animate-glow-pulse rounded-2xl">
-          <BrandMark />
+    <div className="flex min-h-screen flex-col items-center justify-center gap-6" role="status" aria-live="polite">
+      <div className="relative flex h-32 w-32 items-center justify-center">
+        <span className="absolute inset-0 rounded-full border border-tint/10" />
+        <span className="absolute inset-0 animate-spin rounded-full border border-transparent border-t-fuchsia-400 border-r-violet-400/60 [animation-duration:1.4s]" />
+        <span className="absolute inset-4 animate-spin-slow rounded-full border border-transparent border-b-purple-400/80 [animation-direction:reverse]" />
+        <span className="absolute inset-8 rounded-full bg-fuchsia-400/10 blur-xl" />
+        <span className="animate-glow-pulse rounded-full">
+          <BrandMark size="lg" />
         </span>
       </div>
       <div className="text-center">
-        <p className="text-[13px] font-medium text-ink">{text}</p>
-        <LoadingDots className="mt-2" />
+        <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-muted">{text}</p>
+        <LoadingDots className="mt-3" />
       </div>
     </div>
   );
@@ -167,7 +164,7 @@ export function ProgressBar({ percent, size = "md", tone = "accent", animated = 
     const h = size === "sm" ? "h-1.5" : size === "lg" ? "h-3.5" : "h-2.5";
     return (
       <div className={`relative w-full overflow-hidden rounded-full bg-track ring-1 ring-inset ring-tint/5 ${h}`} role="progressbar" aria-busy="true">
-        <div className="absolute inset-y-0 left-0 w-1/3 animate-indeterminate rounded-full bg-linear-to-r from-violet-600 via-fuchsia-500 to-violet-600 shadow-[0_0_14px_rgb(168_85_247/0.6)]" />
+        <div className="absolute inset-y-0 left-0 w-1/3 animate-indeterminate rounded-full bg-linear-to-r from-violet-500 via-fuchsia-400 to-violet-500 shadow-[0_0_14px_rgb(72_229_255/0.55)]" />
       </div>
     );
   }
@@ -177,7 +174,7 @@ export function ProgressBar({ percent, size = "md", tone = "accent", animated = 
       ? "from-emerald-500 to-teal-400"
       : tone === "danger"
         ? "from-rose-600 to-pink-500"
-        : "from-violet-600 via-purple-500 to-fuchsia-500";
+        : "from-violet-500 via-purple-400 to-fuchsia-400";
   const value = Math.max(0, Math.min(100, percent));
   return (
     <div
@@ -188,7 +185,7 @@ export function ProgressBar({ percent, size = "md", tone = "accent", animated = 
       aria-valuenow={Math.round(value)}
     >
       <div
-        className={`relative h-full overflow-hidden rounded-full bg-linear-to-r ${fill} shadow-[0_0_16px_rgb(168_85_247/0.55)] transition-[width] duration-700 ease-out`}
+        className={`relative h-full overflow-hidden rounded-full bg-linear-to-r ${fill} shadow-[0_0_14px_rgb(72_229_255/0.5)] transition-[width] duration-700 ease-out`}
         style={{ width: `${value}%` }}
       >
         {animated && (
@@ -219,11 +216,15 @@ export function ProgressRing({ percent, size = 96, stroke = 8, children }) {
       <svg width={size} height={size} className="-rotate-90" aria-hidden>
         <defs>
           <linearGradient id="ring-gradient" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor="#8b5cf6" />
-            <stop offset="100%" stopColor="#e879f9" />
+            <stop offset="0%" stopColor="#9b7bff" />
+            <stop offset="100%" stopColor="#48e5ff" />
           </linearGradient>
         </defs>
         <circle cx={size / 2} cy={size / 2} r={radius} stroke="var(--color-track)" strokeWidth={stroke} fill="none" />
+        {/* HUD tick ring inside the track */}
+        {radius - stroke - 4 > 8 && (
+          <circle cx={size / 2} cy={size / 2} r={radius - stroke - 4} stroke="var(--color-tint)" strokeOpacity="0.16" strokeWidth="2" strokeDasharray="1 5" fill="none" />
+        )}
         <circle
           cx={size / 2}
           cy={size / 2}
@@ -234,7 +235,7 @@ export function ProgressRing({ percent, size = 96, stroke = 8, children }) {
           fill="none"
           strokeDasharray={circumference}
           strokeDashoffset={circumference * (1 - value / 100)}
-          style={{ transition: "stroke-dashoffset 0.7s ease-out", filter: "drop-shadow(0 0 6px rgb(168 85 247 / 0.6))" }}
+          style={{ transition: "stroke-dashoffset 0.7s ease-out", filter: "drop-shadow(0 0 7px rgb(72 229 255 / 0.55))" }}
         />
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">{children}</div>
@@ -281,13 +282,13 @@ const ALERT_TONES = {
   error: { box: "border-rose-500/35 bg-rose-500/[0.07] text-rose-200", icon: <XCircleIcon size={16} className="text-rose-400" /> },
   warning: { box: "border-amber-500/35 bg-amber-500/[0.07] text-amber-200", icon: <AlertIcon size={16} className="text-amber-400" /> },
   success: { box: "border-emerald-500/35 bg-emerald-500/[0.07] text-emerald-200", icon: <CheckCircleIcon size={16} className="text-emerald-400" /> },
-  info: { box: "border-violet-500/35 bg-violet-500/[0.08] text-violet-100", icon: <AlertIcon size={16} className="text-violet-300" /> },
+  info: { box: "border-fuchsia-400/30 bg-fuchsia-400/[0.06] text-fuchsia-100", icon: <AlertIcon size={16} className="text-fuchsia-300" /> },
 };
 
 export function Alert({ tone = "info", children, className = "", role, animation = "animate-fade-up" }) {
   const style = ALERT_TONES[tone];
   return (
-    <div role={role ?? (tone === "error" ? "alert" : undefined)} className={`flex ${animation} items-start gap-2.5 rounded-xl border px-3.5 py-2.5 text-[13px] ${style.box} ${className}`}>
+    <div role={role ?? (tone === "error" ? "alert" : undefined)} className={`flex ${animation} items-start gap-2.5 rounded-2xl border px-4 py-3 text-[13px] backdrop-blur-sm ${style.box} ${className}`}>
       <span className="mt-px">{style.icon}</span>
       <div className="min-w-0 flex-1 break-words">{children}</div>
     </div>
@@ -325,10 +326,12 @@ export function Avatar({ name = "", size = "md" }) {
 export function EmptyState({ icon, title, children }) {
   return (
     <div className="flex animate-fade-in flex-col items-center justify-center gap-2 px-6 py-12 text-center">
-      <span className="mb-1 inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-accent/10 text-accent-soft ring-1 ring-inset ring-accent/25">
-        {icon}
+      <span className="relative mb-2 inline-flex h-14 w-14 items-center justify-center rounded-full text-glow">
+        <span className="absolute inset-0 rounded-full border border-dashed border-glow/30" />
+        <span className="absolute inset-[-7px] animate-orbit rounded-full border border-transparent border-t-glow/40 [animation-duration:9s]" />
+        <span className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-glow/10 ring-1 ring-inset ring-glow/25">{icon}</span>
       </span>
-      <p className="text-[14px] font-semibold text-ink">{title}</p>
+      <p className="text-[15px] font-medium text-ink">{title}</p>
       {children && <p className="max-w-sm text-[13px] text-faint">{children}</p>}
     </div>
   );
@@ -352,7 +355,7 @@ export function SectionHeader({ step, done, icon, title, subtitle, right }) {
       <div className="flex min-w-0 items-start gap-3">
         {step ? <StepBadge done={done}>{step}</StepBadge> : icon}
         <div className="min-w-0">
-          <h2 className="flex items-center gap-2 text-[15px] font-semibold text-ink">{title}</h2>
+          <h2 className="flex items-center gap-2 text-[15.5px] font-medium tracking-[-0.01em] text-ink">{title}</h2>
           {subtitle && <p className="mt-0.5 text-[12.5px] leading-relaxed text-muted">{subtitle}</p>}
         </div>
       </div>

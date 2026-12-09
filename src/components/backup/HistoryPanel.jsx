@@ -68,7 +68,7 @@ const summaryPairs = (entry) => {
 function EngineTag({ label }) {
   if (!label) return null;
   return (
-    <span className="ms-1.5 inline-flex rounded bg-sky-500/10 px-1 py-px align-middle text-[9.5px] font-bold uppercase tracking-wider text-sky-300 ring-1 ring-inset ring-sky-400/30">
+    <span className="ms-1.5 inline-flex rounded bg-sky-500/10 px-1 py-px align-middle text-[9.5px] font-mono font-semibold uppercase tracking-wider text-sky-300 ring-1 ring-inset ring-sky-400/30">
       {label}
     </span>
   );
@@ -86,7 +86,7 @@ function TargetBadge({ host }) {
   const local = isRestoreHostAllowed(String(host || ""));
   return (
     <span
-      className={`ms-1.5 inline-flex rounded px-1 py-px align-middle text-[9.5px] font-bold uppercase tracking-wider ring-1 ring-inset ${
+      className={`ms-1.5 inline-flex rounded px-1 py-px align-middle text-[9.5px] font-mono font-semibold uppercase tracking-wider ring-1 ring-inset ${
         local ? "bg-violet-500/10 text-violet-300 ring-violet-400/30" : "bg-rose-500/10 text-rose-300 ring-rose-400/35"
       }`}
     >
@@ -98,7 +98,7 @@ function TargetBadge({ host }) {
 function Detail({ label, children }) {
   return (
     <div className="rounded-xl border border-line bg-panel/60 p-3">
-      <p className="mb-1 text-[10.5px] font-semibold uppercase tracking-wider text-faint">{label}</p>
+      <p className="mb-1 text-[10.5px] font-mono font-medium uppercase tracking-wider text-faint">{label}</p>
       <div className="text-[13px]">{children}</div>
     </div>
   );
@@ -177,7 +177,7 @@ function EntryDetails({ entry }) {
 
       {entry.error_message && (
         <div className="sm:col-span-2 lg:col-span-4">
-          <p className="mb-1 text-[10.5px] font-semibold uppercase tracking-wider text-faint">{t("Error")}</p>
+          <p className="mb-1 text-[10.5px] font-mono font-medium uppercase tracking-wider text-faint">{t("Error")}</p>
           <p className="whitespace-pre-line break-words rounded-xl border border-rose-500/25 bg-rose-500/[0.05] p-3 font-mono text-xs text-rose-200">
             {entry.error_message}
           </p>
@@ -241,7 +241,7 @@ export default function HistoryPanel({ refreshKey, engines = [] }) {
     <section className="panel animate-fade-up overflow-hidden" aria-label={t("Backup & restore history")}>
       <div className="panel-header items-center">
         <div className="flex items-center gap-3">
-          <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-accent/15 text-accent-soft ring-1 ring-inset ring-accent/30">
+          <span className="win-ico">
             <HistoryIcon size={16} />
           </span>
           <div>

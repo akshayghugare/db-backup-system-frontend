@@ -63,9 +63,9 @@ export default function Dialog({ onClose, labelledBy, describedBy, size = "md", 
           aria-modal="true"
           aria-labelledby={labelledBy}
           aria-describedby={describedBy}
-          className={`flex max-h-[92dvh] w-full animate-sheet-in flex-col overflow-hidden rounded-t-3xl border border-line-strong bg-panel shadow-2xl shadow-violet-950/60 sm:animate-scale-in sm:rounded-3xl ${SIZES[size] ?? SIZES.md}`}
+          className={`flex max-h-[92dvh] w-full animate-sheet-in flex-col overflow-hidden rounded-t-[28px] glass-menu sm:animate-scale-in sm:rounded-[28px] ${SIZES[size] ?? SIZES.md}`}
         >
-          <div className={`h-1 shrink-0 bg-linear-to-r ${accent}`} />
+          <div className={`hud-line shrink-0 bg-linear-to-r ${accent}`} />
           {/* Grab handle on phones */}
           <span className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-line-strong sm:hidden" aria-hidden />
           <div className="flex shrink-0 items-start gap-3 px-5 pb-3 pt-4 sm:px-6 sm:pt-5">

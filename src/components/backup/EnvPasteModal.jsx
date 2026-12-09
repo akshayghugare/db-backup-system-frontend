@@ -70,7 +70,7 @@ function DetectedField({ name, value, state, source }) {
           {visible ? <EyeOffIcon /> : <EyeIcon />}
         </button>
       )}
-      <span className={`shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide ring-1 ring-inset ${badge}`}>
+      <span className={`shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-mono font-medium uppercase tracking-wide ring-1 ring-inset ${badge}`}>
         {state === "found" ? t("found") : state === "default" ? t("default") : t("missing")}
       </span>
     </div>

@@ -23,7 +23,7 @@ const TONES = {
   },
 };
 
-const PILL = "inline-flex h-9 shrink-0 items-center gap-2 rounded-xl border px-3 text-[12.5px] font-medium transition-all duration-200";
+const PILL = "inline-flex h-9 shrink-0 items-center gap-2 rounded-full border px-3.5 text-[12.5px] font-medium transition-all duration-200";
 
 /** Tiny meter: one segment per free operation (or a bar when there are many). */
 function Meter({ left, total, tone }) {

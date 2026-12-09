@@ -1,10 +1,10 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 
-/** Colour themes. "purple" is the default (the original look). Colours themselves live in index.css ([data-theme]). */
+/** Colour themes. "aurora" (JARVIS Aurora Orbital) is the default. Colours themselves live in index.css ([data-theme]). */
 export const THEMES = [
-  { id: "purple", label: "Purple", swatch: ["#0b0814", "#8b5cf6", "#d946ef"], scheme: "dark", meta: "#0b0814" },
+  { id: "aurora", label: "Aurora", swatch: ["#070912", "#9b7bff", "#48e5ff"], scheme: "dark", meta: "#070912" },
   { id: "midnight", label: "Midnight", swatch: ["#070b14", "#3b82f6", "#22d3ee"], scheme: "dark", meta: "#070b14" },
-  { id: "white", label: "White", swatch: ["#f7f7fb", "#7c3aed", "#c026d3"], scheme: "light", meta: "#f7f7fb" },
+  { id: "white", label: "White", swatch: ["#f3f5fb", "#6d4ff0", "#0b8fb3"], scheme: "light", meta: "#f3f5fb" },
 ];
 
 const STORAGE_KEY = "db-backup-local:theme";
@@ -12,11 +12,13 @@ const STORAGE_KEY = "db-backup-local:theme";
 const initialTheme = () => {
   try {
     const saved = localStorage.getItem(STORAGE_KEY);
+    // "purple" was the previous default look; it is now Aurora.
+    if (saved === "purple") return "aurora";
     if (THEMES.some((theme) => theme.id === saved)) return saved;
   } catch {
     /* storage unavailable */
   }
-  return "purple";
+  return "aurora";
 };
 
 const ThemeContext = createContext(null);

@@ -543,13 +543,13 @@ function PlanCard({ plan, button, onSubscribe }) {
     <article
       className={`relative flex flex-col rounded-2xl border p-5 transition-all duration-200 ${
         featured
-          ? "border-violet-500/50 bg-linear-to-b from-violet-600/[0.14] to-fuchsia-600/[0.04] shadow-[0_0_40px_-18px_rgb(168_85_247/0.7)]"
+          ? "border-violet-500/50 bg-linear-to-b from-violet-600/[0.14] to-fuchsia-600/[0.04] shadow-[0_0_40px_-18px_rgb(72_229_255/0.55)]"
           : "border-line bg-field/40 hover:border-line-strong"
       }`}
       aria-labelledby={`plan-${plan.id}-name`}
     >
       {featured && (
-        <span className="absolute -top-2.5 start-5 inline-flex items-center gap-1 rounded-full bg-linear-to-r from-violet-600 to-fuchsia-600 px-2.5 py-0.5 text-[10.5px] font-bold uppercase tracking-wider text-white shadow-md shadow-violet-950/60">
+        <span className="absolute -top-2.5 start-5 inline-flex items-center gap-1 rounded-full bg-linear-to-r from-violet-600 to-fuchsia-600 px-2.5 py-0.5 text-[10.5px] font-mono font-semibold uppercase tracking-wider text-white shadow-md shadow-violet-950/60">
           <SparklesIcon size={10} /> {t("Recommended")}
         </span>
       )}
@@ -557,7 +557,7 @@ function PlanCard({ plan, button, onSubscribe }) {
         {plan.name}
       </h3>
       <p className="mt-2 flex items-baseline gap-1.5">
-        <span className="text-[28px] font-bold tracking-tight text-ink">{formatMoney(plan.amount, plan.currency)}</span>
+        <span className="kpi-value text-[34px] text-ink">{formatMoney(plan.amount, plan.currency)}</span>
         <span className="text-[13px] text-faint">/ {formatInterval(plan.interval, plan.interval_count)}</span>
       </p>
       {plan.description && <p className="mt-1.5 text-[12.5px] leading-relaxed text-muted">{t(plan.description)}</p>}

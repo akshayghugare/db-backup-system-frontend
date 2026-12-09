@@ -129,7 +129,7 @@ export default function TablePicker({
   if (engine && engine.select === false) {
     return (
       <section className="panel animate-fade-up overflow-hidden" aria-label={t("Choose what to copy")}>
-        <div className="h-1 bg-linear-to-r from-purple-500 via-violet-400 to-purple-500" />
+        <div className="hud-line bg-linear-to-r from-purple-500 via-violet-400 to-purple-500" />
         <SectionHeader
           step="3"
           done
@@ -145,7 +145,7 @@ export default function TablePicker({
 
   return (
     <section className="panel animate-fade-up overflow-hidden" aria-label={t("Choose what to copy")}>
-      <div className="h-1 bg-linear-to-r from-purple-500 via-violet-400 to-purple-500" />
+      <div className="hud-line bg-linear-to-r from-purple-500 via-violet-400 to-purple-500" />
       <SectionHeader
         step="3"
         done={done}

@@ -15,7 +15,7 @@ function Endpoint({ tone, icon, role, name, host }) {
         : "border-fuchsia-500/30 bg-fuchsia-500/[0.06] text-fuchsia-300";
   return (
     <div className={`min-w-0 flex-1 rounded-xl border p-3 ${styles}`}>
-      <p className="flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-wider">
+      <p className="flex items-center gap-1.5 text-[10.5px] font-mono font-medium uppercase tracking-wider">
         {icon} {role}
       </p>
       <p className="mt-1 truncate text-[14px] font-bold text-ink">{name}</p>
@@ -51,9 +51,9 @@ export default function ReviewModal({ from, to, overwrite, restoreTarget = "loca
         role="dialog"
         aria-modal="true"
         aria-labelledby="review-title"
-        className="w-full max-w-[560px] animate-scale-in overflow-hidden rounded-3xl border border-line-strong bg-panel shadow-2xl shadow-violet-950/60"
+        className="w-full max-w-[560px] animate-scale-in overflow-hidden rounded-[28px] glass-menu"
       >
-        <div className="h-1 bg-linear-to-r from-violet-600 via-fuchsia-500 to-purple-500" />
+        <div className="hud-line bg-linear-to-r from-violet-600 via-fuchsia-500 to-purple-500" />
         <div className="flex items-center gap-3 px-6 pb-2 pt-6">
           <span className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-linear-to-br from-violet-600 to-fuchsia-600 text-white shadow-lg shadow-violet-950/50">
             <DatabaseIcon size={20} />
@@ -78,7 +78,7 @@ export default function ReviewModal({ from, to, overwrite, restoreTarget = "loca
             <Endpoint tone="from" icon={<UploadIcon size={11} />} role={t("Backup FROM")} name={fromLabel} host={endpointOf(from)} />
             <span className="flex items-center">
               <svg viewBox="0 0 36 12" className="h-3 w-9" aria-hidden>
-                <path d="M0 6 H36" stroke="#a78bfa" strokeWidth="2" strokeDasharray="4 4" strokeLinecap="round" className="animate-flow" />
+                <path d="M0 6 H36" stroke="#48e5ff" strokeWidth="2" strokeDasharray="4 4" strokeLinecap="round" className="animate-flow" />
               </svg>
             </span>
             <Endpoint

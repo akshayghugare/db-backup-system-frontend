@@ -38,7 +38,7 @@ export const savedEndpoint = (item) => {
 export function EngineBadge({ label }) {
   if (!label) return null;
   return (
-    <span className="inline-flex rounded bg-sky-500/10 px-1 py-px text-[9.5px] font-bold uppercase tracking-wider text-sky-300 ring-1 ring-inset ring-sky-400/30">
+    <span className="inline-flex rounded bg-sky-500/10 px-1 py-px text-[9.5px] font-mono font-semibold uppercase tracking-wider text-sky-300 ring-1 ring-inset ring-sky-400/30">
       {label}
     </span>
   );
@@ -50,7 +50,7 @@ export function HostKindBadge({ host }) {
   const local = isRestoreHostAllowed(String(host || ""));
   return (
     <span
-      className={`inline-flex rounded px-1 py-px text-[9.5px] font-bold uppercase tracking-wider ring-1 ring-inset ${
+      className={`inline-flex rounded px-1 py-px text-[9.5px] font-mono font-semibold uppercase tracking-wider ring-1 ring-inset ${
         local ? "bg-violet-500/10 text-violet-300 ring-violet-400/30" : "bg-rose-500/10 text-rose-300 ring-rose-400/35"
       }`}
     >
@@ -138,12 +138,12 @@ function ConnectionRow({ item, index, busy, onUse, onRename, onDelete, onUpdate,
               <EngineBadge label={item.engine_label} />
               <HostKindBadge host={item.host} />
               {item.ssl && (
-                <span className="inline-flex items-center gap-0.5 rounded bg-emerald-500/10 px-1 py-px text-[9.5px] font-bold uppercase tracking-wider text-emerald-300 ring-1 ring-inset ring-emerald-400/30">
+                <span className="inline-flex items-center gap-0.5 rounded bg-emerald-500/10 px-1 py-px text-[9.5px] font-mono font-semibold uppercase tracking-wider text-emerald-300 ring-1 ring-inset ring-emerald-400/30">
                   <LockIcon size={9} /> SSL
                 </span>
               )}
               {!item.has_password && item.engine !== "sqlite" && (
-                <span className="rounded bg-raised px-1 py-px text-[9.5px] font-semibold uppercase tracking-wider text-faint ring-1 ring-inset ring-line-strong">
+                <span className="rounded bg-raised px-1 py-px text-[9.5px] font-mono font-medium uppercase tracking-wider text-faint ring-1 ring-inset ring-line-strong">
                   {t("no password")}
                 </span>
               )}

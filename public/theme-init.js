@@ -5,7 +5,8 @@
     var root = document.documentElement;
     var theme = localStorage.getItem("db-backup-local:theme");
     var lang = localStorage.getItem("db-backup-local:language");
-    if (theme === "midnight" || theme === "white" || theme === "purple") {
+    if (theme === "purple") theme = "aurora"; // the previous default look is now Aurora
+    if (theme === "midnight" || theme === "white" || theme === "aurora") {
       root.setAttribute("data-theme", theme);
       root.classList.toggle("dark", theme !== "white");
       root.style.colorScheme = theme === "white" ? "light" : "dark";

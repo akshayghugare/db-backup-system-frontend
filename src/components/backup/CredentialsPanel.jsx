@@ -442,7 +442,7 @@ export default function CredentialsPanel({
 
   return (
     <section className="@container panel flex h-full animate-fade-up flex-col overflow-hidden" aria-label={`${t(text.title)} — ${t(text.kicker)}`}>
-      <div className={`h-1 bg-linear-to-r ${text.bar}`} />
+      <div className={`hud-line bg-linear-to-r ${text.bar}`} />
       <SectionHeader
         step={text.step}
         done={complete}
@@ -543,7 +543,7 @@ export default function CredentialsPanel({
         </div>
         )}
 
-        <div className="relative flex items-center gap-3 text-[10.5px] font-semibold uppercase tracking-[0.14em] text-faint">
+        <div className="relative flex items-center gap-3 text-[10.5px] font-mono font-medium uppercase tracking-[0.14em] text-faint">
           <span className="h-px flex-1 bg-line" /> {isFile ? t("database file") : t("or enter details")} <span className="h-px flex-1 bg-line" />
         </div>
 

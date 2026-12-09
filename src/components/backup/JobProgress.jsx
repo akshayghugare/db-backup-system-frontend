@@ -69,10 +69,10 @@ export function TopProgress({ percent }) {
   return (
     <div className="pointer-events-none fixed inset-x-0 top-0 z-[60] h-[3px] bg-transparent">
       <div
-        className="relative h-full bg-linear-to-r from-violet-500 via-fuchsia-500 to-purple-400 shadow-[0_0_12px_rgb(217_70_239/0.8)] transition-[width] duration-700 ease-out"
+        className="relative h-full bg-linear-to-r from-violet-500 via-fuchsia-500 to-purple-400 shadow-[0_0_12px_rgb(72_229_255/0.8)] transition-[width] duration-700 ease-out"
         style={{ width: `${Math.max(2, percent)}%` }}
       >
-        <span className="absolute -right-1 -top-[3px] h-[9px] w-[9px] animate-pulse rounded-full bg-fuchsia-300 shadow-[0_0_10px_#f0abfc]" />
+        <span className="absolute -right-1 -top-[3px] h-[9px] w-[9px] animate-pulse rounded-full bg-fuchsia-300 shadow-[0_0_10px_#7eedff]" />
       </div>
     </div>
   );
@@ -110,8 +110,8 @@ export default function JobProgress({ job, now, connectionIssue, onCancel }) {
       {/* Header: ring + what is being copied */}
       <div className="relative flex flex-col gap-5 border-b border-line p-5 sm:flex-row sm:items-center">
         <ProgressRing percent={percent} size={112} stroke={9}>
-          <span className="text-[26px] font-bold leading-none tabular-nums">{percent}%</span>
-          <span className="mt-1 text-[10px] font-semibold uppercase tracking-wider text-faint">{t("complete")}</span>
+          <span className="kpi-value text-[30px] leading-none">{percent}%</span>
+          <span className="mt-1 text-[10px] font-mono font-medium uppercase tracking-wider text-faint">{t("complete")}</span>
         </ProgressRing>
 
         <div className="min-w-0 flex-1 space-y-3">
@@ -166,7 +166,7 @@ export default function JobProgress({ job, now, connectionIssue, onCancel }) {
             </span>
             <span className="relative inline-flex w-12 items-center overflow-hidden">
               <svg viewBox="0 0 48 12" className="h-3 w-12" aria-hidden>
-                <path d="M0 6 H48" stroke="#a78bfa" strokeWidth="2" strokeDasharray="5 5" strokeLinecap="round" className="animate-flow" />
+                <path d="M0 6 H48" stroke="#48e5ff" strokeWidth="2" strokeDasharray="5 5" strokeLinecap="round" className="animate-flow" />
               </svg>
             </span>
             <span className="inline-flex items-center gap-1.5 rounded-lg bg-fuchsia-500/10 px-2 py-0.5 text-fuchsia-200 ring-1 ring-inset ring-fuchsia-400/25">
@@ -264,7 +264,7 @@ export default function JobProgress({ job, now, connectionIssue, onCancel }) {
 
         {/* Step timeline */}
         <div>
-          <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-faint">{t("All steps")}</p>
+          <p className="mb-3 text-[11px] font-mono font-medium uppercase tracking-[0.14em] text-faint">{t("All steps")}</p>
           <ol className="gap-x-6 sm:columns-2">
             {job.steps.map((step, index) => {
               const done = currentIndex > index;
@@ -289,7 +289,7 @@ export default function JobProgress({ job, now, connectionIssue, onCancel }) {
                     {done ? <CheckIcon size={12} /> : <span className="relative">{index + 1}</span>}
                   </span>
                   <span className={`flex-1 ${done ? "text-muted" : current ? "font-semibold text-ink" : "text-faint"}`}>{t(step)}</span>
-                  {current && <span className="text-[10.5px] font-semibold uppercase tracking-wider text-fuchsia-300">{t("now")}</span>}
+                  {current && <span className="text-[10.5px] font-mono font-medium uppercase tracking-wider text-fuchsia-300">{t("now")}</span>}
                 </li>
               );
             })}

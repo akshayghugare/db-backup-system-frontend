@@ -31,10 +31,10 @@ const validate = (form) => {
 function UpgradePreview({ headline, message, limit, paidFeatures }) {
   const t = useT();
   return (
-    <div className="relative overflow-hidden rounded-2xl border border-fuchsia-500/30 bg-linear-to-br from-violet-600/20 via-panel to-fuchsia-600/10 p-5 shadow-[0_0_40px_-18px_rgb(217_70_239/0.7)]">
+    <div className="relative overflow-hidden rounded-2xl border border-fuchsia-500/30 bg-linear-to-br from-violet-600/20 via-panel to-fuchsia-600/10 p-5 shadow-[0_0_40px_-18px_rgb(72_229_255/0.7)]">
       <div className="pointer-events-none absolute -end-10 -top-10 h-32 w-32 rounded-full bg-fuchsia-500/20 blur-2xl" />
       <div className="relative">
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-fuchsia-500/15 px-2.5 py-1 text-[10.5px] font-semibold uppercase tracking-wider text-fuchsia-200 ring-1 ring-inset ring-fuchsia-400/35">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-fuchsia-500/15 px-2.5 py-1 text-[10.5px] font-mono font-medium uppercase tracking-wider text-fuchsia-200 ring-1 ring-inset ring-fuchsia-400/35">
           <CrownIcon size={11} /> {t("Premium")}
         </span>
         <h4 className="mt-3 text-[17px] font-bold tracking-tight text-ink">{headline.trim() || t("Your headline")}</h4>

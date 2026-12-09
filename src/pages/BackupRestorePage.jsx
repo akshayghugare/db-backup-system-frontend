@@ -4,6 +4,7 @@ import { Link, Navigate, useNavigate } from "react-router-dom";
 import { cancelJob, fetchConfig, getActiveJob, getJob, listTables, startJob } from "../api/backup.js";
 import { ACTIVATION_REASONS } from "../api/billing.js";
 import CredentialsPanel from "../components/backup/CredentialsPanel.jsx";
+import OrbitalCore from "../components/OrbitalCore.jsx";
 import JobProgress, { TopProgress, jobPercent } from "../components/backup/JobProgress.jsx";
 import { JobCompleted, JobFailed } from "../components/backup/JobResult.jsx";
 import HistoryPanel from "../components/backup/HistoryPanel.jsx";
@@ -81,21 +82,27 @@ function FlowEndpoint({ tone, label, name, host, note }) {
   const from = tone === "from";
   return (
     <div
-      className={`relative min-w-0 flex-1 overflow-hidden rounded-2xl border p-4 transition-all duration-300 ${
-        from ? "border-sky-500/25 bg-sky-500/[0.05]" : "border-fuchsia-500/25 bg-fuchsia-500/[0.05]"
+      className={`relative min-w-0 flex-1 overflow-hidden rounded-[20px] border p-4 transition-all duration-300 2xl:p-5 ${
+        from ? "border-violet-400/25 bg-violet-500/[0.06]" : "border-fuchsia-400/25 bg-fuchsia-500/[0.05]"
       }`}
     >
-      <div className="flex items-center gap-3">
+      <span
+        className={`pointer-events-none absolute -top-10 h-28 w-28 rounded-full blur-2xl ${from ? "-start-10 bg-violet-500/20" : "-end-10 bg-fuchsia-400/15"}`}
+        aria-hidden
+      />
+      <div className="relative flex items-center gap-3.5">
         <span
-          className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ring-1 ring-inset ${
-            from ? "bg-sky-500/15 text-sky-300 ring-sky-400/30" : "bg-fuchsia-500/15 text-fuchsia-300 ring-fuchsia-400/30"
+          className={`inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full ring-1 ring-inset ${
+            from
+              ? "bg-violet-500/15 text-violet-300 shadow-[0_0_24px_-6px_rgb(155_123_255/0.7)] ring-violet-400/35"
+              : "bg-fuchsia-500/15 text-fuchsia-300 shadow-[0_0_24px_-6px_rgb(72_229_255/0.6)] ring-fuchsia-400/35"
           }`}
         >
           {from ? <UploadIcon size={18} /> : <DownloadIcon size={18} />}
         </span>
         <div className="min-w-0">
-          <p className={`text-[10.5px] font-semibold uppercase tracking-[0.14em] ${from ? "text-sky-300" : "text-fuchsia-300"}`}>{label}</p>
-          <p className={`truncate text-[15px] font-bold ${name ? "text-ink" : "text-faint"}`}>{name || t("Not set yet")}</p>
+          <p className={`font-mono text-[10px] font-medium uppercase tracking-[0.14em] ${from ? "text-violet-300" : "text-fuchsia-300"}`}>{label}</p>
+          <p className={`mt-0.5 truncate text-[18px] font-light tracking-[-0.02em] ${name ? "text-ink" : "text-faint"}`}>{name || t("Not set yet")}</p>
           <p className="truncate font-mono text-[11px] text-faint">{host || note}</p>
         </div>
       </div>
@@ -111,7 +118,7 @@ function EnginePicker({ engines, engine, onChange, disabled }) {
     <section className="panel animate-fade-up overflow-hidden" aria-label={t("Database type")}>
       <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:p-5">
         <div className="flex min-w-0 items-center gap-3">
-          <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent/15 text-accent-soft ring-1 ring-inset ring-accent/30">
+          <span className="win-ico h-10 w-10">
             <DatabaseIcon size={17} />
           </span>
           <div className="min-w-0">
@@ -152,34 +159,16 @@ function EnginePicker({ engines, engine, onChange, disabled }) {
 function FlowHero({ from, to, mode, selectedCount, running, percent, restoreTarget, engine }) {
   const t = useT();
   return (
-    <section className="panel relative mb-6 animate-fade-up overflow-hidden p-4 sm:p-5">
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(600px_160px_at_50%_0%,rgb(139_92_246/0.12),transparent)]" />
-      <div className="relative flex flex-col items-stretch gap-3 md:flex-row md:items-center">
+    <section className="panel panel-hi relative mb-6 animate-fade-up overflow-hidden p-4 sm:p-5">
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(640px_200px_at_50%_0%,rgb(99_140_255/0.14),transparent)]" />
+      <div className="relative grid items-center gap-3 md:grid-cols-[minmax(0,1fr)_minmax(200px,300px)_minmax(0,1fr)] 2xl:grid-cols-[minmax(0,1fr)_minmax(260px,380px)_minmax(0,1fr)]">
         <FlowEndpoint tone="from" label={t("Backup FROM · read only")} name={effectiveName(from)} host={endpointOf(from)} note={t("Source database")} />
 
-        <div className="flex shrink-0 flex-col items-center justify-center gap-1.5 px-2 md:w-52">
-          <svg viewBox="0 0 200 16" className="hidden h-4 w-full md:block" preserveAspectRatio="none" aria-hidden>
-            <defs>
-              <linearGradient id="hero-flow" x1="0" x2="1">
-                <stop offset="0%" stopColor="#38bdf8" />
-                <stop offset="50%" stopColor="#a78bfa" />
-                <stop offset="100%" stopColor="#e879f9" />
-              </linearGradient>
-            </defs>
-            <path d="M0 8 H200" stroke="var(--color-line)" strokeWidth="3" />
-            <path
-              d="M0 8 H200"
-              stroke="url(#hero-flow)"
-              strokeWidth="3"
-              strokeDasharray="8 6"
-              strokeLinecap="round"
-              className={running ? "animate-flow" : ""}
-              opacity={running ? 1 : 0.45}
-            />
-          </svg>
+        <div className="relative flex shrink-0 flex-col items-center justify-center">
+          <OrbitalCore active={running} height={128} className="hidden md:block" />
           <span
-            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold ring-1 ring-inset ${
-              running ? "bg-violet-500/20 text-violet-100 ring-violet-400/40" : "bg-raised text-muted ring-line-strong"
+            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-mono text-[10.5px] font-medium uppercase tracking-[0.1em] ring-1 ring-inset md:-mt-3 ${
+              running ? "bg-fuchsia-400/15 text-fuchsia-200 shadow-[0_0_20px_-6px_rgb(72_229_255/0.7)] ring-fuchsia-400/40" : "bg-field/70 text-muted ring-line-strong"
             }`}
           >
             {running ? (
@@ -218,7 +207,7 @@ function Checklist({ items }) {
   const doneCount = items.filter((item) => item.ok).length;
   return (
     <div>
-      <div className="mb-2 flex items-center justify-between text-[11px] font-semibold uppercase tracking-[0.14em] text-faint">
+      <div className="mb-2 flex items-center justify-between text-[11px] font-mono font-medium uppercase tracking-[0.14em] text-faint">
         <span>{t("Ready to run")}</span>
         <span className="tabular-nums text-accent-soft">
           {doneCount}/{items.length}
@@ -687,7 +676,7 @@ function BackupRestoreWorkspace() {
 
         <aside className="space-y-6 xl:sticky xl:top-24">
           <section className="panel animate-fade-up overflow-hidden ring-1 ring-rose-500/15" aria-label={t("Confirm and run")}>
-            <div className="h-1 bg-linear-to-r from-rose-500 via-fuchsia-500 to-violet-500" />
+            <div className="hud-line bg-linear-to-r from-rose-500 via-fuchsia-500 to-violet-500" />
             <div className="border-b border-line px-5 py-4">
               <h2 className="flex items-center gap-3 text-[15px] font-semibold">
                 <StepBadge done={canStart}>4</StepBadge>

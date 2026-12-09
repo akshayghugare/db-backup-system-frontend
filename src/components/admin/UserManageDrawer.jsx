@@ -35,7 +35,7 @@ function Section({ icon, title, hint, children }) {
 function Stat({ label, value }) {
   return (
     <div className="rounded-xl border border-line bg-field/60 px-3 py-2">
-      <p className="text-[10.5px] font-semibold uppercase tracking-wider text-faint">{label}</p>
+      <p className="text-[10.5px] font-mono font-medium uppercase tracking-wider text-faint">{label}</p>
       <p className="mt-0.5 text-[13.5px] font-semibold text-ink">{value}</p>
     </div>
   );
@@ -231,14 +231,14 @@ export default function UserManageDrawer({ user: initialUser, onClose, onChanged
   return (
     <Portal>
     <div className="fixed inset-0 z-50">
-      <div className="absolute inset-0 animate-fade-in bg-black/60 backdrop-blur-sm" onClick={() => !busy && !confirm && onClose()} />
+      <div className="absolute inset-0 animate-fade-in bg-overlay/60 backdrop-blur-sm" onClick={() => !busy && !confirm && onClose()} />
       <aside
         role="dialog"
         aria-modal="true"
         aria-label={t("Manage {email}", { email: user.email })}
-        className="absolute inset-y-0 end-0 flex w-full max-w-[440px] animate-fade-in flex-col border-s border-line bg-sidebar shadow-2xl shadow-black/70"
+        className="drawer-in absolute inset-y-3 end-3 flex w-[calc(100%-1.5rem)] max-w-[460px] flex-col overflow-hidden rounded-[30px] glass-menu"
       >
-        <div className="h-1 bg-linear-to-r from-violet-600 via-fuchsia-500 to-purple-500" />
+        <div className="hud-line bg-linear-to-r from-violet-600 via-fuchsia-500 to-purple-500" />
         <div className="flex items-start gap-3 border-b border-line px-5 py-4">
           <Avatar name={user.name} size="lg" />
           <div className="min-w-0 flex-1">

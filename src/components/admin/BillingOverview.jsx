@@ -20,16 +20,18 @@ import { formatCount, formatMoney, formatRate, monthLabel, moneyList } from "./f
 import { TabPanel, useAdminData } from "./shared.jsx";
 import { useI18n, useT } from "../../i18n/I18nContext.jsx";
 
-// Validated (dataviz validator, dark surface #141024): violet + teal pass lightness, CVD and contrast checks.
+// Aurora palette, validated (dataviz validator, dark surface #101827): purple #9b7bff + cyan #0ea5c6 pass the
+// lightness band, chroma, CVD (ΔE 9.6) and contrast checks. Revenue is shown alone in aurora blue. Admins stay a
+// neutral slate (a de-emphasised bucket, not a categorical hue).
 const SERIES = {
-  signups: { color: "#8b5cf6", label: "Sign-ups" },
-  paying: { color: "#0d9488", label: "New paying users" },
-  revenue: { color: "#a855f7", label: "Revenue" },
+  signups: { color: "#9b7bff", label: "Sign-ups" },
+  paying: { color: "#0ea5c6", label: "New paying users" },
+  revenue: { color: "#638cff", label: "Revenue" },
 };
 const RUN_SERIES = [
-  { key: "free", label: "Free plan", color: "#8b5cf6" },
-  { key: "premium", label: "Premium", color: "#0d9488" },
-  { key: "admin", label: "Admins", color: "#6b6390" },
+  { key: "free", label: "Free plan", color: "#9b7bff" },
+  { key: "premium", label: "Premium", color: "#0ea5c6" },
+  { key: "admin", label: "Admins", color: "#66718c" },
 ];
 
 /** Replaces {name} placeholders in an already translated sentence with JSX parts. */
@@ -51,13 +53,13 @@ const niceMax = (value) => {
 function KpiCard({ label, value, hint, icon, tone }) {
   return (
     <div className="panel group relative overflow-hidden p-5">
-      <div className={`pointer-events-none absolute -end-8 -top-8 h-28 w-28 rounded-full bg-linear-to-br ${tone} opacity-[0.12] blur-2xl transition-opacity group-hover:opacity-25`} />
+      <div className={`pointer-events-none absolute -end-10 -top-10 h-32 w-32 rounded-full bg-linear-to-br ${tone} opacity-[0.14] blur-2xl transition-opacity group-hover:opacity-30`} />
       <div className="relative flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-[12px] font-medium text-muted">{label}</p>
-          <p className="mt-1 truncate text-[26px] font-bold tracking-tight">{value}</p>
+          <p className="label-mono">{label}</p>
+          <p className="kpi-value mt-3 truncate text-[32px] 2xl:text-[36px]">{value}</p>
         </div>
-        <span className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-linear-to-br text-white shadow-lg ${tone}`}>{icon}</span>
+        <span className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-linear-to-br text-white ring-1 ring-inset ring-white/25 shadow-[0_0_20px_-6px_currentColor] ${tone}`}>{icon}</span>
       </div>
       {hint && <p className="relative mt-2 text-[11.5px] text-faint">{hint}</p>}
     </div>
@@ -231,7 +233,7 @@ function RunsSplit({ runs }) {
   const total = RUN_SERIES.reduce((sum, s) => sum + (runs?.[s.key] ?? 0), 0);
   return (
     <div className="space-y-4 p-5">
-      <p className="text-[28px] font-bold tracking-tight">
+      <p className="kpi-value text-[34px]">
         <AnimatedNumber value={total} />
         <span className="ms-2 text-[12px] font-medium text-faint">{t("operations in the last 30 days")}</span>
       </p>

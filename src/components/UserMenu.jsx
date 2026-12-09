@@ -33,7 +33,7 @@ export default function UserMenu({ disabled = false }) {
         onClick={() => setOpen((value) => !value)}
         aria-expanded={open}
         aria-haspopup="menu"
-        className="flex items-center gap-2.5 rounded-xl border border-line bg-panel/70 py-1.5 ps-1.5 pe-2.5 text-start transition-all hover:border-accent/40 hover:bg-raised"
+        className="flex items-center gap-2.5 rounded-full border border-transparent py-1 ps-1 pe-3 text-start transition-all hover:bg-tint/10 aria-expanded:bg-tint/10"
       >
         <Avatar name={user?.name} size="sm" />
         <span className="hidden min-w-0 sm:block">
@@ -46,7 +46,7 @@ export default function UserMenu({ disabled = false }) {
       {open && (
         <div
           role="menu"
-          className="absolute end-0 z-40 mt-2 w-64 origin-top animate-scale-in overflow-hidden rounded-2xl border border-line-strong bg-panel shadow-2xl shadow-black/30"
+          className="absolute end-0 z-40 mt-3 w-64 origin-top-right animate-scale-in overflow-hidden rounded-[22px] glass-menu"
         >
           <div className="flex items-center gap-3 border-b border-line bg-linear-to-br from-violet-600/15 to-fuchsia-600/5 p-4">
             <Avatar name={user?.name} size="lg" />
@@ -54,7 +54,7 @@ export default function UserMenu({ disabled = false }) {
               <p className="truncate text-[13px] font-semibold">{user?.name}</p>
               <p className="truncate text-[11px] text-faint">{user?.email}</p>
               {isAdmin && (
-                <span className="mt-1 inline-flex items-center gap-1 rounded-md bg-accent/15 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-accent-soft">
+                <span className="mt-1 inline-flex items-center gap-1 rounded-md bg-accent/15 px-1.5 py-0.5 text-[10px] font-mono font-medium uppercase tracking-wider text-accent-soft">
                   <ShieldIcon size={10} /> {t("Admin")}
                 </span>
               )}

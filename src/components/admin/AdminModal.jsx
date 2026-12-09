@@ -38,9 +38,9 @@ export function AdminModal({ title, subtitle, icon, tone = "accent", onClose, ch
         role="dialog"
         aria-modal="true"
         aria-label={typeof title === "string" ? title : undefined}
-        className={`max-h-[92vh] w-full ${width} animate-scale-in overflow-y-auto rounded-3xl border border-line-strong bg-panel shadow-2xl shadow-violet-950/60`}
+        className={`max-h-[92vh] w-full ${width} animate-scale-in overflow-y-auto rounded-[28px] glass-menu`}
       >
-        <div className={`h-1 bg-linear-to-r ${bar}`} />
+        <div className={`hud-line bg-linear-to-r ${bar}`} />
         <div className="flex items-start gap-3 px-6 pb-2 pt-5">
           <span className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-linear-to-br text-white shadow-lg shadow-violet-950/50 ${iconBox}`}>
             {icon ?? <AlertIcon size={18} />}

@@ -51,11 +51,11 @@ function DeviceRow({ activation, confirming, busy, onAskRemove, onCancel, onRemo
       <span className="min-w-0 flex-1">
         <span className="flex flex-wrap items-center gap-2 text-[13px] font-semibold text-ink">
           <span className="truncate">{name}</span>
-          <span className="rounded-full bg-raised px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-faint ring-1 ring-inset ring-line-strong">
+          <span className="rounded-full bg-raised px-1.5 py-0.5 text-[10px] font-mono font-medium uppercase tracking-wider text-faint ring-1 ring-inset ring-line-strong">
             {desktop ? t("Desktop") : t("Web")}
           </span>
           {activation.this_device && (
-            <span className="rounded-full bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-emerald-300 ring-1 ring-inset ring-emerald-400/30">
+            <span className="rounded-full bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-mono font-medium uppercase tracking-wider text-emerald-300 ring-1 ring-inset ring-emerald-400/30">
               {t("This device")}
             </span>
           )}

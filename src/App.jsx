@@ -1,5 +1,6 @@
 import { Navigate, Route, Routes } from "react-router-dom";
 
+import AuroraBackdrop from "./components/AuroraBackdrop.jsx";
 import { AdminRoute, HomeRoute, ProtectedRoute, PublicOnlyRoute } from "./components/RouteGuards.jsx";
 import UpdateNotifier from "./components/UpdateNotifier.jsx";
 import ActivatePage from "./pages/ActivatePage.jsx";
@@ -16,6 +17,8 @@ import RegisterPage from "./pages/RegisterPage.jsx";
 export default function App() {
   return (
     <>
+    {/* JARVIS Aurora Orbital sky behind every page (decorative only). */}
+    <AuroraBackdrop />
     {/* "Update available" for the desktop app (self-update) and the website (newer deployment) — on every page. */}
     <UpdateNotifier />
     <Routes>

@@ -103,9 +103,9 @@ function DesktopDownloadModal({ onClose }) {
         role="dialog"
         aria-modal="true"
         aria-labelledby="desktop-download-title"
-        className="relative max-h-[calc(100vh-2rem)] w-full max-w-[560px] animate-scale-in overflow-y-auto overflow-x-hidden rounded-3xl border border-line-strong bg-panel shadow-2xl shadow-violet-950/60"
+        className="relative max-h-[calc(100vh-2rem)] w-full max-w-[560px] animate-scale-in overflow-y-auto overflow-x-hidden rounded-[28px] glass-menu"
       >
-        <div className="h-1 bg-linear-to-r from-violet-600 via-fuchsia-500 to-purple-500" />
+        <div className="hud-line bg-linear-to-r from-violet-600 via-fuchsia-500 to-purple-500" />
         <div className="pointer-events-none absolute -end-16 -top-20 h-48 w-48 rounded-full bg-fuchsia-600/15 blur-3xl" />
         <button
           ref={closeRef}
@@ -248,7 +248,7 @@ function DesktopDownloadModal({ onClose }) {
 }
 
 const VARIANTS = {
-  nav: "inline-flex h-9 items-center gap-1.5 rounded-xl border border-violet-500/35 bg-violet-500/10 px-3 text-[12.5px] font-medium text-violet-100 transition-all hover:border-violet-400/60 hover:bg-violet-500/20",
+  nav: "inline-flex h-9 items-center gap-1.5 rounded-full border border-violet-400/35 bg-violet-500/10 px-3.5 text-[12.5px] font-medium text-violet-100 transition-all hover:border-violet-400/60 hover:bg-violet-500/20",
   primary: "btn-accent",
   link: "inline-flex items-center gap-1.5 font-medium text-accent-soft hover:text-violet-200 hover:underline",
 };

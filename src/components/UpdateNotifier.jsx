@@ -71,7 +71,7 @@ export default function UpdateNotifier() {
       <div className="pointer-events-none fixed inset-x-0 bottom-3 z-40 flex justify-center px-3 sm:bottom-4">
         <div
           role="status"
-          className="pointer-events-auto flex max-w-full animate-fade-up items-center gap-2.5 rounded-full border border-amber-500/35 bg-panel/95 py-1.5 pe-1.5 ps-3.5 text-[12.5px] text-amber-100 shadow-xl shadow-black/30 backdrop-blur"
+          className="pointer-events-auto flex max-w-full animate-fade-up items-center gap-2.5 rounded-full border border-amber-500/35 bg-[var(--glass-strong)] py-1.5 pe-1.5 ps-3.5 text-[12.5px] text-amber-100 shadow-xl shadow-black/30 backdrop-blur"
         >
           <AlertIcon size={14} className="shrink-0 text-amber-400" />
           <span className="min-w-0 truncate">{t("Please update your app to continue using the latest features.")}</span>
@@ -109,9 +109,9 @@ export default function UpdateNotifier() {
         role="alertdialog"
         aria-live="polite"
         aria-label={title}
-        className="pointer-events-auto w-full max-w-[400px] animate-sheet-in overflow-hidden rounded-2xl border border-line-strong bg-panel/95 shadow-2xl shadow-violet-950/50 backdrop-blur"
+        className="pointer-events-auto w-full max-w-[400px] animate-sheet-in overflow-hidden rounded-[24px] glass-menu"
       >
-        <div className="h-1 bg-linear-to-r from-violet-600 via-fuchsia-500 to-purple-500" />
+        <div className="hud-line bg-linear-to-r from-violet-600 via-fuchsia-500 to-purple-500" />
         <div className="flex items-start gap-3 p-4">
           <span className="relative inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-linear-to-br from-violet-600 to-fuchsia-600 text-white shadow-lg shadow-violet-950/50">
             {busy ? <SpinnerIcon size={17} /> : <SparklesIcon size={17} />}

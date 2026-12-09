@@ -168,7 +168,7 @@ export default function AdminUsersPage() {
       <section className="panel animate-fade-up overflow-hidden">
         <div className="panel-header items-center">
           <div className="flex items-center gap-3">
-            <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-accent/15 text-accent-soft ring-1 ring-inset ring-accent/30">
+            <span className="win-ico">
               <ShieldIcon size={16} />
             </span>
             <div>
@@ -201,7 +201,7 @@ export default function AdminUsersPage() {
                   onClick={() => setSegment(item.value)}
                   className={`inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-[12px] font-medium transition-all duration-200 ${
                     active
-                      ? "border-accent/60 bg-accent/15 text-ink shadow-[0_0_14px_-6px_rgb(168_85_247/0.8)]"
+                      ? "border-accent/60 bg-accent/15 text-ink shadow-[0_0_14px_-6px_rgb(72_229_255/0.7)]"
                       : "border-line-strong bg-field/60 text-muted hover:border-accent/40 hover:text-ink"
                   }`}
                 >
@@ -394,19 +394,20 @@ function StatCard({ card, active, value, onClick }) {
       type="button"
       onClick={onClick}
       aria-pressed={active}
-      className={`panel group relative overflow-hidden p-5 text-start transition-all duration-300 hover:-translate-y-0.5 hover:border-line-strong ${
-        active ? `ring-2 ${card.ring}` : ""
+      className={`panel group relative overflow-hidden p-5 text-start transition-all duration-300 hover:-translate-y-0.5 ${
+        active ? `panel-hi ring-1 ${card.ring}` : ""
       }`}
     >
-      <div className={`pointer-events-none absolute -end-8 -top-8 h-28 w-28 rounded-full bg-linear-to-br ${card.tone} opacity-[0.12] blur-2xl transition-opacity group-hover:opacity-25`} />
-      <div className="relative flex items-start justify-between">
-        <div>
-          <p className="text-[12px] font-medium text-muted">{t(card.label)}</p>
-          <p className="mt-1 text-3xl font-bold tracking-tight">{value !== null ? <AnimatedNumber value={value} /> : <span className="skeleton inline-block h-8 w-12" />}</p>
-        </div>
-        <span className={`inline-flex h-11 w-11 items-center justify-center rounded-xl bg-linear-to-br text-white shadow-lg ${card.tone}`}>{card.icon}</span>
+      <div className={`pointer-events-none absolute -end-10 -top-10 h-32 w-32 rounded-full bg-linear-to-br ${card.tone} opacity-[0.14] blur-2xl transition-opacity group-hover:opacity-30`} />
+      <div className="relative flex items-start justify-between gap-3">
+        <p className="label-mono pt-1">{t(card.label)}</p>
+        <span className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-linear-to-br text-white shadow-[0_0_20px_-6px_currentColor] ring-1 ring-inset ring-white/25 ${card.tone}`}>{card.icon}</span>
       </div>
-      <p className={`relative mt-3 text-[11px] font-medium ${active ? "text-accent-soft" : "text-faint"}`}>{active ? t("Showing in table") : t("Click to filter")}</p>
+      <p className="kpi-value relative mt-3 text-[40px] 2xl:text-[46px]">{value !== null ? <AnimatedNumber value={value} /> : <span className="skeleton inline-block h-9 w-14" />}</p>
+      <p className={`relative mt-3 flex items-center gap-1.5 border-t border-line/70 pt-3 font-mono text-[10.5px] uppercase tracking-[0.1em] ${active ? "text-glow" : "text-faint"}`}>
+        {active && <span className="live-dot h-1.5 w-1.5" />}
+        {active ? t("Showing in table") : t("Click to filter")}
+      </p>
     </button>
   );
 }

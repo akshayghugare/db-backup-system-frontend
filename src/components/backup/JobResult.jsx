@@ -10,7 +10,7 @@ export function JobFailed({ job }) {
   const t = useT();
   return (
     <section className="panel relative animate-shake overflow-hidden ring-1 ring-rose-500/30" role="alert">
-      <div className="h-1 bg-linear-to-r from-rose-600 via-pink-500 to-rose-600" />
+      <div className="hud-line bg-linear-to-r from-rose-600 via-pink-500 to-rose-600" />
       <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-start">
         <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-rose-500/15 text-rose-300 ring-1 ring-inset ring-rose-400/35">
           <XCircleIcon size={24} />
@@ -64,7 +64,7 @@ export function JobCompleted({ job }) {
 
   return (
     <section className="panel relative animate-scale-in overflow-hidden ring-1 ring-emerald-500/25" aria-live="polite">
-      <div className="h-1 bg-linear-to-r from-emerald-500 via-teal-400 to-emerald-500" />
+      <div className="hud-line bg-linear-to-r from-emerald-500 via-teal-400 to-emerald-500" />
       <div className="pointer-events-none absolute -end-16 -top-24 h-56 w-56 rounded-full bg-emerald-500/10 blur-3xl" />
 
       <div className="relative flex flex-col gap-4 border-b border-line p-5 sm:flex-row sm:items-start">
@@ -128,7 +128,7 @@ export function JobCompleted({ job }) {
 
       <div className="grid gap-5 border-t border-line p-5 lg:grid-cols-2">
         <div>
-          <p className="mb-2.5 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-faint">
+          <p className="mb-2.5 flex items-center gap-1.5 text-[11px] font-mono font-medium uppercase tracking-[0.14em] text-faint">
             <ClockIcon size={11} /> {t("Step timings")}
           </p>
           <ul className="space-y-1.5 text-[12.5px]">
@@ -150,7 +150,7 @@ export function JobCompleted({ job }) {
           <button
             type="button"
             onClick={() => setShowTables((v) => !v)}
-            className="mb-2.5 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-accent-soft hover:text-violet-200"
+            className="mb-2.5 flex items-center gap-1.5 text-[11px] font-mono font-medium uppercase tracking-[0.14em] text-accent-soft hover:text-violet-200"
           >
             <ChevronDownIcon size={12} className={`transition-transform duration-200 ${showTables ? "rotate-180" : ""}`} />
             {showTables

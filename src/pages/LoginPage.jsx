@@ -12,11 +12,9 @@ import { useT } from "../i18n/I18nContext.jsx";
 function SignInTabs({ mode }) {
   const t = useT();
   const tab = (active) =>
-    `flex flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-[12.5px] font-semibold transition-all ${
-      active ? "bg-linear-to-r from-violet-600/90 to-fuchsia-600/80 text-white shadow-md shadow-violet-950/30" : "text-muted hover:text-ink"
-    }`;
+    `tab-pill flex-1 justify-center px-3 text-[12.5px]`;
   return (
-    <div className="mb-5 flex rounded-xl border border-line-strong bg-field/80 p-1" role="tablist">
+    <div className="segmented mb-5 flex w-full" role="tablist">
       <Link to="/login" replace role="tab" aria-selected={mode === "user"} className={tab(mode === "user")}>
         <UserIcon size={13} /> {t("User sign in")}
       </Link>

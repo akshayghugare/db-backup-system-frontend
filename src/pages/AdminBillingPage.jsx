@@ -61,7 +61,7 @@ export default function AdminBillingPage() {
       subtitle={t("Analytics, plans and pricing, the free plan, promotion codes, subscriptions, license keys and payments.")}
     >
       <div className="mb-6 overflow-x-auto pb-1">
-        <div role="tablist" aria-label={t("Billing sections")} className="inline-flex min-w-max gap-1 rounded-2xl border border-line bg-panel/70 p-1.5" onKeyDown={onKeyDown}>
+        <div role="tablist" aria-label={t("Billing sections")} className="capsule inline-flex min-w-max gap-1" onKeyDown={onKeyDown}>
           {TABS.map((tab) => {
             const selected = tab.id === active;
             return (
@@ -74,11 +74,7 @@ export default function AdminBillingPage() {
                 aria-controls="billing-panel"
                 tabIndex={selected ? 0 : -1}
                 onClick={() => select(tab.id)}
-                className={`inline-flex items-center gap-2 whitespace-nowrap rounded-xl px-3.5 py-2 text-[13px] font-medium transition-all duration-200 ${
-                  selected
-                    ? "bg-linear-to-r from-violet-600/90 to-fuchsia-600/80 text-white shadow-md shadow-violet-950/50"
-                    : "text-muted hover:bg-tint/[0.04] hover:text-ink"
-                }`}
+                className="tab-pill"
               >
                 {tab.icon}
                 {t(tab.label)}

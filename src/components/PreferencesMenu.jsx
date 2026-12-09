@@ -35,7 +35,7 @@ export default function PreferencesMenu({ className = "", compact = false }) {
         aria-haspopup="dialog"
         aria-label={t("Language and theme")}
         title={t("Language and theme")}
-        className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-line bg-panel/70 px-2.5 text-[12.5px] font-medium text-muted transition-all hover:border-accent/40 hover:text-ink"
+        className="inline-flex h-9 items-center gap-1.5 rounded-full border border-transparent px-3 text-[12.5px] font-medium text-muted transition-all hover:bg-tint/10 hover:text-ink aria-expanded:bg-tint/10 aria-expanded:text-ink"
       >
         <GlobeIcon size={15} />
         {!compact && <span className="hidden sm:inline">{current.native}</span>}
@@ -46,9 +46,9 @@ export default function PreferencesMenu({ className = "", compact = false }) {
         <div
           role="dialog"
           aria-label={t("Language and theme")}
-          className="absolute end-0 z-50 mt-2 w-64 origin-top animate-scale-in overflow-hidden rounded-2xl border border-line-strong bg-panel p-2 shadow-2xl shadow-black/30"
+          className="absolute end-0 z-50 mt-3 w-64 origin-top-right animate-scale-in overflow-hidden rounded-[22px] glass-menu p-2"
         >
-          <p className="flex items-center gap-1.5 px-2.5 pb-1.5 pt-1 text-[10.5px] font-semibold uppercase tracking-[0.14em] text-faint">
+          <p className="flex items-center gap-1.5 px-2.5 pb-1.5 pt-1 text-[10.5px] font-mono font-medium uppercase tracking-[0.14em] text-faint">
             <GlobeIcon size={11} /> {t("Language")}
           </p>
           <div className="space-y-0.5">
@@ -74,7 +74,7 @@ export default function PreferencesMenu({ className = "", compact = false }) {
           </div>
 
           <div className="my-2 border-t border-line" />
-          <p className="flex items-center gap-1.5 px-2.5 pb-1.5 text-[10.5px] font-semibold uppercase tracking-[0.14em] text-faint">
+          <p className="flex items-center gap-1.5 px-2.5 pb-1.5 text-[10.5px] font-mono font-medium uppercase tracking-[0.14em] text-faint">
             <PaletteIcon size={11} /> {t("Theme")}
           </p>
           <div className="grid grid-cols-3 gap-1.5 px-1 pb-1">

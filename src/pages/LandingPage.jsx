@@ -466,7 +466,7 @@ function SectionTitle({ eyebrow, title, text }) {
   return (
     <div className="mx-auto mb-12 max-w-2xl text-center" data-reveal>
       <p className="eyebrow mb-2">{eyebrow}</p>
-      <h2 className="text-3xl font-bold tracking-tight sm:text-4xl" data-arrive>
+      <h2 className="text-3xl font-light tracking-[-0.035em] sm:text-[42px] sm:leading-[1.08]" data-arrive>
         {title}
       </h2>
       {text && <p className="mt-3 text-[15px] leading-relaxed text-muted">{text}</p>}
@@ -614,7 +614,7 @@ function CopySimulator() {
         <div key={`${engineId}-${run}`} className="animate-fade-in">
           <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 px-4 pt-5 sm:gap-3 sm:px-5">
             <div className="rounded-xl border border-line bg-raised/60 p-3">
-              <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-sky-300">
+              <p className="flex items-center gap-1.5 text-[11px] font-mono font-medium uppercase tracking-wider text-sky-300">
                 <ServerIcon size={12} /> {t("Backup FROM")}
               </p>
               <p className="mt-1 truncate font-mono text-[12px] text-ink">{sim.from}</p>
@@ -625,7 +625,7 @@ function CopySimulator() {
               {progress < 100 && <path d="M0 12 H64" stroke="var(--color-accent)" strokeWidth="2.5" strokeDasharray="6 6" strokeLinecap="round" className="animate-flow" />}
             </svg>
             <div className="rounded-xl border border-line bg-raised/60 p-3">
-              <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-fuchsia-300">
+              <p className="flex items-center gap-1.5 text-[11px] font-mono font-medium uppercase tracking-wider text-fuchsia-300">
                 <MonitorIcon size={12} /> {t("Restore TO")}
               </p>
               <p className="mt-1 truncate font-mono text-[12px] text-ink">{sim.to}</p>
@@ -786,7 +786,7 @@ function DatabaseExplorer() {
       </div>
 
       <div id="engine-panel" role="tabpanel" aria-labelledby={`engine-tab-${engine.id}`} className="panel relative overflow-hidden">
-        <div className={`h-1 bg-linear-to-r ${engine.hue}`} />
+        <div className={`hud-line bg-linear-to-r ${engine.hue}`} />
         <div key={engine.id} className="animate-fade-in space-y-5 p-5 sm:p-6">
           <div className="flex flex-wrap items-start gap-4">
             <EngineMono engine={engine} size="lg" />
@@ -1041,7 +1041,7 @@ function HowItWorks() {
                   <Icon size={18} />
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block text-[11px] font-semibold uppercase tracking-wider text-accent-soft">
+                  <span className="block text-[11px] font-mono font-medium uppercase tracking-wider text-accent-soft">
                     {t("Step")} {index + 1}
                   </span>
                   <span className={`block text-[15px] font-semibold ${active ? "text-ink" : "text-muted"}`}>{t(title)}</span>
@@ -1060,7 +1060,7 @@ function HowItWorks() {
             <StepIcon size={16} />
           </span>
           <div className="min-w-0">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-accent-soft">
+            <p className="text-[11px] font-mono font-medium uppercase tracking-wider text-accent-soft">
               {t("Step")} {current + 1} / {STEPS.length}
             </p>
             <h3 className="text-[16px] font-semibold">{t(step.title)}</h3>
@@ -1107,8 +1107,8 @@ function Pricing() {
   return (
     <div className="mx-auto grid max-w-4xl gap-5 md:grid-cols-2">
       <div className="panel flex flex-col p-7" data-reveal>
-        <p className="text-[13px] font-semibold uppercase tracking-wider text-muted">{t("Free")}</p>
-        <p className="mt-3 text-4xl font-bold">{formatMoney(0, plans[0]?.currency || "INR")}</p>
+        <p className="text-[13px] font-mono font-medium uppercase tracking-wider text-muted">{t("Free")}</p>
+        <p className="kpi-value mt-3 text-[44px]">{formatMoney(0, plans[0]?.currency || "INR")}</p>
         <p className="mt-1 text-[13px] text-faint">{t("{count} operations to try everything", { count: freeUses })}</p>
         <ul className="mt-6 flex-1 space-y-2.5 text-[13.5px]">
           {["All nine databases", "Full copies and table selection", "Live progress and history", "Website and desktop app", "No card needed"].map((item) => (
@@ -1124,12 +1124,12 @@ function Pricing() {
 
       {(plans.length ? plans : [null]).slice(0, 3).map((plan, index) => (
         <div key={plan?.id || index} data-reveal style={{ transitionDelay: `${(index + 1) * 100}ms` }} className="panel relative flex flex-col overflow-hidden p-7 ring-1 ring-accent/40">
-          <div className="absolute inset-x-0 top-0 h-1 bg-linear-to-r from-violet-600 via-fuchsia-500 to-purple-500" />
+          <div className="absolute inset-x-0 top-0 hud-line bg-linear-to-r from-violet-600 via-fuchsia-500 to-purple-500" />
           <div className="flex items-center justify-between">
-            <p className="text-[13px] font-semibold uppercase tracking-wider text-accent-soft">{plan?.name ? t(plan.name) : t("Premium")}</p>
+            <p className="text-[13px] font-mono font-medium uppercase tracking-wider text-accent-soft">{plan?.name ? t(plan.name) : t("Premium")}</p>
             <span className="rounded-full bg-accent/15 px-2.5 py-1 text-[11px] font-semibold text-accent-soft">{t("Most popular")}</span>
           </div>
-          <p className="mt-3 text-4xl font-bold">
+          <p className="kpi-value mt-3 text-[44px]">
             {plan ? formatMoney(plan.amount, plan.currency) : "—"}
             {plan && <span className="text-[15px] font-medium text-faint"> / {intervalLabel(plan)}</span>}
           </p>
@@ -1196,27 +1196,27 @@ export default function LandingPage() {
   return (
     <div ref={rootRef} className="min-h-screen overflow-x-clip">
       {/* Navigation */}
-      <header className="sticky top-0 z-40 border-b border-line/70 bg-page/75 backdrop-blur-xl">
-        <div className="mx-auto flex h-16 max-w-[1200px] items-center justify-between gap-3 px-4 sm:px-6">
-          <SectionLink href="#top" className="flex items-center gap-2.5">
+      <header className="topbar-fade sticky top-0 z-40">
+        <div className="mx-auto flex h-[76px] max-w-[1320px] items-center justify-between gap-3 px-4 sm:px-6">
+          <SectionLink href="#top" className="capsule pe-4">
             <BrandMark size="sm" />
-            <span className="text-[15px] font-bold tracking-tight">{t("DB Backup & Restore")}</span>
+            <span className="text-[13px] font-semibold uppercase tracking-[0.16em]">{t("DB Backup & Restore")}</span>
           </SectionLink>
-          <nav className="hidden items-center gap-1 lg:flex" aria-label={t("Main")}>
+          <nav className="capsule hidden lg:flex" aria-label={t("Main")}>
             {NAV.map((item) => (
               <SectionLink
                 key={item.href}
                 href={item.href}
                 aria-current={active === item.href ? "true" : undefined}
-                className={`nav-pill rounded-lg px-3 py-2 text-[13px] font-medium transition-colors hover:bg-tint/[0.04] hover:text-ink ${active === item.href ? "text-ink" : "text-muted"}`}
+                className={`nav-pill rounded-full px-3.5 py-2 text-[13px] font-medium transition-colors hover:bg-tint/[0.06] hover:text-ink ${active === item.href ? "bg-tint/[0.1] text-ink" : "text-muted"}`}
               >
                 {t(item.label)}
               </SectionLink>
             ))}
           </nav>
-          <div className="flex items-center gap-2">
+          <div className="capsule">
             <PreferencesMenu />
-            <Link to="/admin/login" className="btn-ghost btn-sm hidden h-9 md:inline-flex">
+            <Link to="/admin/login" className="btn-ghost btn-sm hidden h-9 border-transparent bg-transparent md:inline-flex">
               <ShieldIcon size={13} /> {t("Admin login")}
             </Link>
             <Link to="/login" className="btn-accent btn-sm hidden h-9 sm:inline-flex">
@@ -1225,7 +1225,7 @@ export default function LandingPage() {
             <button
               type="button"
               onClick={() => setMenuOpen((value) => !value)}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-line text-muted hover:text-ink lg:hidden"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-full text-muted hover:bg-tint/10 hover:text-ink lg:hidden"
               aria-label={t("Menu")}
               aria-expanded={menuOpen}
             >
@@ -1234,7 +1234,7 @@ export default function LandingPage() {
           </div>
         </div>
         {menuOpen && (
-          <div className="animate-fade-in border-t border-line bg-panel px-4 py-3 lg:hidden">
+          <div className="glass-menu mx-4 animate-scale-in rounded-[24px] px-3 py-3 lg:hidden">
             {NAV.map((item) => (
               <SectionLink
                 key={item.href}
@@ -1280,14 +1280,14 @@ export default function LandingPage() {
           <div className="pointer-events-none absolute -top-40 left-1/2 h-[36rem] w-[36rem] -translate-x-1/2 animate-float rounded-full bg-violet-600/20 blur-3xl" />
           <div className="relative mx-auto grid max-w-[1200px] grid-cols-1 items-center gap-14 px-4 pb-12 pt-16 sm:px-6 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:pt-24">
             <div className="stagger min-w-0">
-              <p className="inline-flex items-center gap-2 rounded-full border border-accent/30 bg-accent/10 px-3 py-1 text-[12px] font-semibold text-accent-soft">
+              <p className="inline-flex items-center gap-2 rounded-full border border-glow/35 bg-glow/10 px-3 py-1 font-mono text-[11px] font-medium uppercase tracking-[0.1em] text-glow">
                 <span className="relative flex h-2 w-2">
                   <span className="absolute inline-flex h-full w-full animate-ping-slow rounded-full bg-accent-soft/70" />
                   <span className="relative inline-flex h-2 w-2 rounded-full bg-accent-soft" />
                 </span>
                 {t("New: 9 database types · Web & Windows desktop")}
               </p>
-              <h1 className="mt-5 text-4xl font-bold leading-[1.12] tracking-tight sm:text-5xl lg:text-[56px]">
+              <h1 className="mt-5 text-4xl font-extralight leading-[1.04] tracking-[-0.045em] sm:text-5xl lg:text-[62px]">
                 {withSlots(t("Back up & restore {engine} databases in one click."), { engine: <TypedEngine /> })}
               </h1>
               <p className="mt-5 max-w-xl text-[16px] leading-relaxed text-muted">
@@ -1333,7 +1333,7 @@ export default function LandingPage() {
               { value: 100, suffix: "%", label: t("Of runs checked by the server") },
             ].map((item) => (
               <div key={item.label} data-reveal className="text-center">
-                <p className="gradient-text text-3xl font-bold sm:text-4xl">
+                <p className="gradient-text kpi-value text-3xl sm:text-[44px]">
                   <CountUp value={item.value} suffix={item.suffix} />
                 </p>
                 <p className="mt-1 text-[12.5px] text-faint">{item.label}</p>
@@ -1388,7 +1388,7 @@ export default function LandingPage() {
                 const tone = TONES[model.tone];
                 return (
                   <div key={key} data-reveal onPointerMove={spotlight} style={{ transitionDelay: `${index * 90}ms` }} className="spotlight panel relative overflow-hidden p-6">
-                    <div className={`absolute inset-x-0 top-0 h-1 bg-linear-to-r ${tone.bar}`} />
+                    <div className={`absolute inset-x-0 top-0 hud-line bg-linear-to-r ${tone.bar}`} />
                     <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11.5px] font-semibold ring-1 ring-inset ${tone.chip}`}>
                       <ShieldIcon size={12} /> {t(model.short)}
                     </span>
@@ -1511,7 +1511,7 @@ export default function LandingPage() {
                 </span>
               ))}
             </div>
-            <h2 className="relative text-3xl font-bold tracking-tight sm:text-4xl">{t("Ready for your first backup & restore?")}</h2>
+            <h2 className="relative text-3xl font-light tracking-[-0.035em] sm:text-[42px] sm:leading-[1.08]">{t("Ready for your first backup & restore?")}</h2>
             <p className="relative mx-auto mt-3 max-w-xl text-[15px] text-white/80">{t("Create an account in a minute and try it free — with any of the nine databases.")}</p>
             <div className="relative mt-8 flex flex-wrap justify-center gap-3">
               <Link to="/register" className="inline-flex h-12 items-center gap-2 rounded-xl bg-white px-6 text-[14px] font-semibold text-violet-700 shadow-lg transition hover:-translate-y-px">

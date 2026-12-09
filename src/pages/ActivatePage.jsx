@@ -43,7 +43,7 @@ function Card({ children, className = "", highlight = false }) {
   return (
     <section
       className={`panel relative flex animate-fade-up flex-col overflow-hidden p-5 sm:p-6 ${
-        highlight ? "border-violet-500/40 shadow-[0_0_40px_-18px_rgb(168_85_247/0.7)]" : ""
+        highlight ? "border-violet-500/40 shadow-[0_0_40px_-18px_rgb(72_229_255/0.55)]" : ""
       } ${className}`}
     >
       {children}

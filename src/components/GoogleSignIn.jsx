@@ -297,7 +297,7 @@ export default function GoogleSignInSection({ mode = "login", requireAdmin = fal
           )}
         </div>
       )}
-      <div className="flex items-center gap-3 text-[10.5px] font-semibold uppercase tracking-[0.14em] text-faint">
+      <div className="flex items-center gap-3 text-[10.5px] font-mono font-medium uppercase tracking-[0.14em] text-faint">
         <span className="h-px flex-1 bg-line" /> {mode === "register" ? t("or sign up with email") : t("or use your email")} <span className="h-px flex-1 bg-line" />
       </div>
     </div>
